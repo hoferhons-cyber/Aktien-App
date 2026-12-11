@@ -463,6 +463,7 @@
             <button class="knopf" id="start-knopf" type="button">▶ Start</button>
             <button class="neben-knopf" id="plus-knopf" type="button">+1 Minute</button>
             <button class="neben-knopf" id="reset-knopf" type="button">Zurücksetzen</button>
+            <button class="neben-knopf" id="ton-test-knopf" type="button">🔔 Signalton testen</button>
         </div>
     </section>
 
@@ -495,9 +496,14 @@
         </div>
 
         <div class="lautstaerke" id="lautstaerke-bereich">
-            <label for="lautstaerke">Lautstärke</label>
+            <label for="lautstaerke">Musik-Lautstärke</label>
             <input type="range" id="lautstaerke" min="0" max="100" value="70">
+            <span id="lautstaerke-wert">70&nbsp;%</span>
         </div>
+        <p class="hinweis" id="lautstaerke-hinweis" hidden>
+            Der Regler steuert die Lautstärke der YouTube-Musik. Am iPhone kann es sein,
+            dass zusätzlich die seitlichen Lautstärketasten die Gesamtlautstärke bestimmen.
+        </p>
     </section>
 
     <div class="unten">
@@ -599,29 +605,53 @@
         }
     }
 
-    function endTon() {
-        // Sanfter Dreiklang als Signal, ohne Audiodatei
+    var tonKontext = null;
+
+    // Das iPhone erlaubt Töne nur, wenn sie durch Antippen vorbereitet wurden.
+    // Darum wird der Ton beim Drücken von Start (oder beim Test-Knopf) freigeschaltet.
+    function tonVorbereiten() {
         try {
             var AudioKlasse = window.AudioContext || window.webkitAudioContext;
-            var ctx = new AudioKlasse();
-            [523.25, 659.25, 783.99].forEach(function (frequenz, i) {
-                var osz = ctx.createOscillator();
-                var laut = ctx.createGain();
-                osz.type = 'sine';
-                osz.frequency.value = frequenz;
-                var beginn = ctx.currentTime + i * 0.28;
-                laut.gain.setValueAtTime(0.0001, beginn);
-                laut.gain.exponentialRampToValueAtTime(0.35, beginn + 0.03);
-                laut.gain.exponentialRampToValueAtTime(0.0001, beginn + 0.9);
-                osz.connect(laut).connect(ctx.destination);
-                osz.start(beginn);
-                osz.stop(beginn + 1);
-            });
-        } catch (fehler) { /* Ton geht nicht überall, Vibrieren hilft */ }
-        if (navigator.vibrate) {
-            navigator.vibrate([250, 120, 250, 120, 450]);
+            if (!AudioKlasse) { return null; }
+            if (!tonKontext) { tonKontext = new AudioKlasse(); }
+            if (tonKontext.state === 'suspended') { tonKontext.resume(); }
+            return tonKontext;
+        } catch (fehler) {
+            return null;
         }
     }
+
+    function endTon() {
+        // Deutliches Signal: drei Töne, zweimal hintereinander, ohne Audiodatei
+        var ctx = tonVorbereiten();
+        if (ctx) {
+            [0, 1.15].forEach(function (versatz) {
+                [880, 880, 1174.66].forEach(function (frequenz, i) {
+                    var osz = ctx.createOscillator();
+                    var laut = ctx.createGain();
+                    osz.type = 'sine';
+                    osz.frequency.value = frequenz;
+                    var beginn = ctx.currentTime + versatz + i * 0.32;
+                    laut.gain.setValueAtTime(0.0001, beginn);
+                    laut.gain.exponentialRampToValueAtTime(0.55, beginn + 0.03);
+                    laut.gain.setValueAtTime(0.55, beginn + 0.2);
+                    laut.gain.exponentialRampToValueAtTime(0.0001, beginn + 0.3);
+                    osz.connect(laut).connect(ctx.destination);
+                    osz.start(beginn);
+                    osz.stop(beginn + 0.32);
+                });
+            });
+        }
+        if (navigator.vibrate) {
+            navigator.vibrate([300, 150, 300, 150, 600]);
+        }
+    }
+
+    document.getElementById('ton-test-knopf').addEventListener('click', function () {
+        tonVorbereiten();
+        endTon();
+        statusText.textContent = 'So klingt der Signalton am Ende des Timers.';
+    });
 
     function fertig() {
         stoppen();
@@ -658,6 +688,7 @@
         statusText.textContent = 'Timer läuft, fertig um ' + uhrzeitText(endZeitpunkt) + ' Uhr.';
         startKnopf.textContent = '❚❚ Pause';
         bildschirmAnlassen();
+        tonVorbereiten();
         musikStarten();
     }
 
@@ -747,6 +778,7 @@
         spielerBereit = false;
         spielerRahmen.classList.add('sichtbar');
         lautstaerkeBereich.classList.add('sichtbar');
+        document.getElementById('lautstaerke-hinweis').hidden = false;
 
         function bauen() {
             if (spieler && spieler.destroy) { spieler.destroy(); }
@@ -822,14 +854,20 @@
     });
 
     lautstaerke.addEventListener('input', function () {
+        var wert = parseInt(lautstaerke.value, 10);
+        document.getElementById('lautstaerke-wert').innerHTML = wert + '&nbsp;%';
         if (spieler && spielerBereit && spieler.setVolume) {
-            spieler.setVolume(parseInt(lautstaerke.value, 10));
+            if (wert > 0 && spieler.unMute) { spieler.unMute(); }
+            if (wert === 0 && spieler.mute) { spieler.mute(); }
+            spieler.setVolume(wert);
         }
     });
 
     function musikStarten() {
         if (!musikAn.checked) { return; }
         if (spieler && spielerBereit && spieler.playVideo) {
+            if (spieler.unMute) { spieler.unMute(); }
+            if (spieler.setVolume) { spieler.setVolume(parseInt(lautstaerke.value, 10)); }
             spieler.playVideo();
         } else if (!aktuelleVideoId) {
             musikHinweis.textContent =
