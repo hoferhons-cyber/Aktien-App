@@ -12,20 +12,18 @@
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
 
     <style>
-        /* Farben aus dem Hintergrundbild:
+        /* Farben aus dem Bild:
            Creme #f6dbac, Ocker #eda359, Terracotta #c6793f,
            Dunkelbraun #5a402c, Türkis #2f9db3 (vom T-Shirt) */
         :root {
             --creme: #fff8ec;
             --pergament: #f6dbac;
-            --ocker: #eda359;
             --terracotta: #c6793f;
             --braun: #5a402c;
             --dunkelbraun: #3d2b1f;
             --tuerkis: #2f9db3;
         }
 
-        /* Grundlayout: gilt für Computer, iPad und Handy */
         * {
             box-sizing: border-box;
         }
@@ -39,59 +37,62 @@
         body {
             font-family: "Nunito", "Segoe UI", Arial, Helvetica, sans-serif;
             color: var(--dunkelbraun);
-            /* Nur ein leichter warmer Schleier über dem Bild,
-               damit das Aquarell gut sichtbar bleibt */
-            background-image:
-                linear-gradient(rgba(246, 219, 172, 0.08), rgba(90, 64, 44, 0.38)),
-                url('background.png');
-            background-size: cover;
-            background-repeat: no-repeat;
-            background-position: center top;
+            /* Ruhiger, warmer Hintergrund in den Bildfarben.
+               Das Bild selbst steht daneben bzw. darüber und wird
+               nicht mehr von den Karten verdeckt. */
+            background: linear-gradient(170deg, #f7e7c6 0%, #eed3a3 55%, #e2c08a 100%);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
         }
 
-        /* Abstand oben: Die Schrift steht schon im Hintergrundbild,
-           deshalb kommt hier kein eigener Text darüber */
-        .bild-abstand {
-            height: clamp(120px, 26vh, 260px);
-            flex: 0 0 auto;
-        }
-
-        /* Inhalt: auf dem Computer zentriert und nicht zu breit */
-        main {
-            width: min(100%, 920px);
+        /* Handy: Bild oben, Karten darunter.
+           iPad und Computer: Bild links, Karten rechts. */
+        .layout {
+            width: min(100%, 1180px);
             margin: 0 auto;
-            padding: clamp(12px, 3vw, 28px);
             flex: 1;
+            display: grid;
+            grid-template-columns: 1fr;
         }
 
-        /* Karten: Willkommen oben, darunter Klettervideos und Timer */
+        /* Das Bild als eigenes Bild (kein Hintergrund):
+           So wird es nie seitlich abgeschnitten und die Schrift
+           „Hansilaris Web App“ bleibt immer ganz sichtbar. */
+        .titelbild {
+            margin: 0;
+        }
+
+        .titelbild img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        main {
+            padding: 18px 16px 26px;
+        }
+
         .karten {
             display: grid;
             grid-template-columns: 1fr;
             gap: 14px;
         }
 
-        /* Karten wie Pergamentpapier aus dem Bild, mit brauner Tusche-Linie */
+        /* Karten wie helles Papier auf ruhigem Grund,
+           mit feiner brauner Linie statt schwerem Rahmen */
         .block {
-            background: linear-gradient(160deg,
-                        rgba(252, 240, 214, 0.86),
-                        rgba(246, 219, 172, 0.80));
+            background: linear-gradient(160deg, #fffaf0, #fbeed3);
             padding: clamp(14px, 3vw, 20px);
-            /* Leicht ungleiche Ecken wirken handgemalt statt maschinell */
-            border-radius: 24px 30px 22px 32px;
-            border: 2px solid rgba(90, 64, 44, 0.55);
-            box-shadow: 0 16px 38px rgba(61, 43, 31, 0.35);
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
+            border-radius: 20px 24px 18px 26px;
+            border: 1.5px solid rgba(90, 64, 44, 0.35);
+            box-shadow: 0 8px 22px rgba(90, 64, 44, 0.18);
         }
 
         .block h2 {
-            margin: 0 0 6px;
+            margin: 0 0 4px;
             font-family: "Caveat", "Segoe Script", "Brush Script MT", cursive;
-            font-size: clamp(1.75rem, 4.5vw, 2.15rem);
+            font-size: clamp(1.8rem, 5vw, 2.2rem);
             font-weight: 700;
             line-height: 1.1;
             color: #6b3f22;
@@ -107,8 +108,7 @@
             margin-bottom: 0;
         }
 
-        /* Button in Terracotta und Ocker aus dem Bild,
-           mit braunem Rand und Schatten wie ein aufgeklebtes Etikett */
+        /* Button in Terracotta und Ocker aus dem Bild */
         .link-button {
             display: inline-flex;
             align-items: center;
@@ -121,8 +121,8 @@
             text-decoration: none;
             border-radius: 999px;
             border: 2px solid var(--braun);
-            box-shadow: 0 6px 0 var(--braun),
-                        0 16px 30px rgba(61, 43, 31, 0.35);
+            box-shadow: 0 5px 0 var(--braun),
+                        0 12px 24px rgba(90, 64, 44, 0.28);
             font-size: 1rem;
             font-weight: 800;
             letter-spacing: 0.01em;
@@ -138,23 +138,22 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 30px;
-            height: 30px;
+            width: 28px;
+            height: 28px;
             flex: 0 0 auto;
             border-radius: 50%;
             background: var(--tuerkis);
             border: 2px solid rgba(255, 248, 236, 0.85);
-            font-size: 1.05rem;
+            font-size: 1rem;
             line-height: 1;
             transition: transform 0.16s ease;
         }
 
-        /* Mit der Maus darüberfahren (Computer) */
         .link-button:hover {
             filter: brightness(1.06);
             transform: translateY(-2px);
-            box-shadow: 0 8px 0 var(--braun),
-                        0 20px 34px rgba(61, 43, 31, 0.38);
+            box-shadow: 0 7px 0 var(--braun),
+                        0 16px 28px rgba(90, 64, 44, 0.30);
         }
 
         .link-button:hover::after {
@@ -163,12 +162,11 @@
 
         /* Antippen auf Handy und iPad: Button drückt sich sichtbar ein */
         .link-button:active {
-            transform: translateY(4px);
+            transform: translateY(3px);
             box-shadow: 0 2px 0 var(--braun),
-                        0 10px 20px rgba(61, 43, 31, 0.35);
+                        0 8px 16px rgba(90, 64, 44, 0.28);
         }
 
-        /* Sichtbarer Rahmen bei Bedienung mit der Tastatur */
         .link-button:focus-visible {
             outline: 3px solid var(--tuerkis);
             outline-offset: 3px;
@@ -178,7 +176,7 @@
         .link-button.vorbereitet {
             background: linear-gradient(160deg, #b79e74, #8a7350);
             cursor: default;
-            opacity: 0.9;
+            opacity: 0.92;
         }
 
         .link-button.vorbereitet::after {
@@ -189,35 +187,17 @@
         .link-button.vorbereitet:hover {
             filter: none;
             transform: none;
-            box-shadow: 0 6px 0 var(--braun),
-                        0 16px 30px rgba(61, 43, 31, 0.35);
+            box-shadow: 0 5px 0 var(--braun),
+                        0 12px 24px rgba(90, 64, 44, 0.28);
         }
 
         footer {
             text-align: center;
             padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
-            background: rgba(61, 43, 31, 0.85);
+            background: rgba(61, 43, 31, 0.88);
             color: var(--pergament);
             font-size: 0.95rem;
             font-weight: 700;
-        }
-
-        /* iPad und Computer: Klettervideos und Timer nebeneinander */
-        @media (min-width: 700px) {
-            .karten {
-                grid-template-columns: 1fr 1fr;
-            }
-
-            .block.willkommen {
-                grid-column: 1 / -1;
-            }
-        }
-
-        /* Computer: Klettervideos, Timer und Aktienscanner nebeneinander */
-        @media (min-width: 980px) {
-            .karten {
-                grid-template-columns: 1fr 1fr 1fr;
-            }
         }
 
         /* Handy: Button über die ganze Breite, leicht zu treffen */
@@ -225,7 +205,33 @@
             .link-button {
                 display: flex;
                 width: 100%;
-                font-size: 1.1rem;
+                font-size: 1.05rem;
+            }
+        }
+
+        /* iPad und Computer: Bild links wie ein Gemälde,
+           Karten rechts daneben auf ruhigem Grund */
+        @media (min-width: 760px) {
+            .layout {
+                grid-template-columns: minmax(300px, 44%) 1fr;
+                gap: clamp(20px, 4vw, 44px);
+                padding: clamp(20px, 4vw, 44px);
+                align-items: start;
+            }
+
+            .titelbild {
+                position: sticky;
+                top: clamp(20px, 4vw, 44px);
+            }
+
+            .titelbild img {
+                border-radius: 18px;
+                border: 2px solid rgba(90, 64, 44, 0.45);
+                box-shadow: 0 18px 42px rgba(90, 64, 44, 0.32);
+            }
+
+            main {
+                padding: 0;
             }
         }
 
@@ -241,35 +247,42 @@
 
 <body>
 
-<!-- Kein eigener Titel: Die Schrift steht schon im Hintergrundbild -->
-<div class="bild-abstand" aria-hidden="true"></div>
+<div class="layout">
 
-<main>
-    <div class="karten">
-        <section class="block willkommen">
-            <h2>Willkommen</h2>
-            <p>Auf dieser Website übe ich programmieren. Schau dich gern bei meinen Klettervideos um oder starte den Trainingstimer.</p>
-        </section>
+    <!-- Kein eigener Titel: Die Schrift steht schon im Bild.
+         Als eigenes Bild wird nichts davon abgeschnitten. -->
+    <figure class="titelbild">
+        <img src="background.png" alt="Aquarell-Bild mit der Schrift Hansilaris Web App">
+    </figure>
 
-        <section class="block">
-            <h2>Klettervideos</h2>
-            <p>Hier geht es zu meinen Klettervideos:</p>
-            <a class="link-button" href="klettervideos.html">Zu meinen Klettervideos</a>
-        </section>
+    <main>
+        <div class="karten">
+            <section class="block willkommen">
+                <h2>Willkommen</h2>
+                <p>Auf dieser Website übe ich programmieren. Schau dich gern bei meinen Klettervideos um, starte den Trainingstimer oder wirf einen Blick auf den Aktienscanner.</p>
+            </section>
 
-        <section class="block">
-            <h2>Aktienscanner</h2>
-            <p>Hier kommt mein Aktienscanner hin: günstig bewertete Aktien aus Europa und den USA finden.</p>
-            <span class="link-button vorbereitet" aria-disabled="true">In Vorbereitung</span>
-        </section>
+            <section class="block">
+                <h2>Klettervideos</h2>
+                <p>Hier geht es zu meinen Klettervideos:</p>
+                <a class="link-button" href="klettervideos.html">Zu meinen Klettervideos</a>
+            </section>
 
-        <section class="block">
-            <h2>Timer</h2>
-            <p>Starte deinen Trainings-Timer mit einem Klick auf die gewünschte Laufzeit.</p>
-            <a class="link-button" href="timer.html">Zu meinem Timer</a>
-        </section>
-    </div>
-</main>
+            <section class="block">
+                <h2>Aktienscanner</h2>
+                <p>Hier kommt mein Aktienscanner hin: günstig bewertete Aktien aus Europa und den USA finden.</p>
+                <span class="link-button vorbereitet" aria-disabled="true">In Vorbereitung</span>
+            </section>
+
+            <section class="block">
+                <h2>Timer</h2>
+                <p>Starte deinen Trainings-Timer mit einem Klick auf die gewünschte Laufzeit.</p>
+                <a class="link-button" href="timer.html">Zu meinem Timer</a>
+            </section>
+        </div>
+    </main>
+
+</div>
 
 <footer>
     © 2026 Hansilaris Web App
