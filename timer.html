@@ -398,6 +398,36 @@
             min-height: 34px;
         }
 
+        .signal-auswahl {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+            font-weight: 700;
+            color: #4a3626;
+        }
+
+        .signal-auswahl select {
+            min-height: 50px;
+            padding: 10px 14px;
+            border-radius: 14px;
+            border: 2px solid rgba(90, 64, 44, 0.45);
+            background: #fff;
+            color: var(--dunkelbraun);
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        #signal-stop-knopf {
+            display: none;
+            margin: 16px auto 0;
+        }
+
+        #signal-stop-knopf.sichtbar { display: block; }
+
         .unten {
             text-align: center;
             margin-top: 4px;
@@ -463,8 +493,23 @@
             <button class="knopf" id="start-knopf" type="button">▶ Start</button>
             <button class="neben-knopf" id="plus-knopf" type="button">+1 Minute</button>
             <button class="neben-knopf" id="reset-knopf" type="button">Zurücksetzen</button>
-            <button class="neben-knopf" id="ton-test-knopf" type="button">🔔 Signalton testen</button>
         </div>
+
+        <div class="signal-auswahl">
+            <label for="signalton">🔔 Signalton am Ende:</label>
+            <select id="signalton">
+                <option value="klassisch">Klassisch – drei Töne</option>
+                <option value="glocke">Glocke</option>
+                <option value="piep">Piepton</option>
+                <option value="fanfare">Fanfare</option>
+                <option value="sanft">Sanfter Dreiklang</option>
+            </select>
+        </div>
+        <p class="hinweis" style="text-align:center;">
+            Beim Auswählen hörst du den Ton kurz zur Probe. Am Ende läutet er,
+            bis du ihn abstellst – nach 30 Sekunden geht er von selbst aus.
+        </p>
+        <button class="knopf" id="signal-stop-knopf" type="button">🔕 Signalton abstellen</button>
     </section>
 
     <section class="karte" aria-label="Musik von YouTube">
@@ -558,6 +603,7 @@
     }
 
     function zeitWaehlen(minuten) {
+        signalStoppen();
         stoppen();
         gesamtSekunden = minuten * 60;
         restSekunden = gesamtSekunden;
@@ -621,37 +667,89 @@
         }
     }
 
-    function endTon() {
-        // Deutliches Signal: drei Töne, zweimal hintereinander, ohne Audiodatei
+    var signalAuswahl = document.getElementById('signalton');
+    var signalStopKnopf = document.getElementById('signal-stop-knopf');
+    var signalWiederholung = null;
+    var signalAusZeit = null;
+
+    // Die auswählbaren Signaltöne: Tonhöhen, Klangart und Abstand
+    var SIGNALTOENE = {
+        klassisch: { frequenzen: [880, 880, 1174.66], typ: 'sine',     abstand: 0.32, dauer: 0.3,  lautstaerke: 0.55 },
+        glocke:    { frequenzen: [1567.98, 1318.51, 1046.5], typ: 'triangle', abstand: 0.45, dauer: 0.85, lautstaerke: 0.5 },
+        piep:      { frequenzen: [1046.5, 1046.5, 1046.5, 1046.5], typ: 'square', abstand: 0.22, dauer: 0.16, lautstaerke: 0.28 },
+        fanfare:   { frequenzen: [523.25, 659.25, 783.99, 1046.5], typ: 'triangle', abstand: 0.24, dauer: 0.42, lautstaerke: 0.5 },
+        sanft:     { frequenzen: [523.25, 659.25, 783.99], typ: 'sine', abstand: 0.38, dauer: 0.8, lautstaerke: 0.38 }
+    };
+
+    function signalEinmalSpielen(name) {
         var ctx = tonVorbereiten();
-        if (ctx) {
-            [0, 1.15].forEach(function (versatz) {
-                [880, 880, 1174.66].forEach(function (frequenz, i) {
-                    var osz = ctx.createOscillator();
-                    var laut = ctx.createGain();
-                    osz.type = 'sine';
-                    osz.frequency.value = frequenz;
-                    var beginn = ctx.currentTime + versatz + i * 0.32;
-                    laut.gain.setValueAtTime(0.0001, beginn);
-                    laut.gain.exponentialRampToValueAtTime(0.55, beginn + 0.03);
-                    laut.gain.setValueAtTime(0.55, beginn + 0.2);
-                    laut.gain.exponentialRampToValueAtTime(0.0001, beginn + 0.3);
-                    osz.connect(laut).connect(ctx.destination);
-                    osz.start(beginn);
-                    osz.stop(beginn + 0.32);
-                });
-            });
-        }
+        if (!ctx) { return 0; }
+        var ton = SIGNALTOENE[name] || SIGNALTOENE.klassisch;
+        ton.frequenzen.forEach(function (frequenz, i) {
+            var osz = ctx.createOscillator();
+            var laut = ctx.createGain();
+            osz.type = ton.typ;
+            osz.frequency.value = frequenz;
+            var beginn = ctx.currentTime + i * ton.abstand;
+            laut.gain.setValueAtTime(0.0001, beginn);
+            laut.gain.exponentialRampToValueAtTime(ton.lautstaerke, beginn + 0.03);
+            laut.gain.exponentialRampToValueAtTime(0.0001, beginn + ton.dauer);
+            osz.connect(laut).connect(ctx.destination);
+            osz.start(beginn);
+            osz.stop(beginn + ton.dauer + 0.05);
+        });
+        // Länge einer Runde in Millisekunden, plus kurze Pause
+        return (ton.frequenzen.length * ton.abstand + 0.7) * 1000;
+    }
+
+    function signalStoppen() {
+        clearInterval(signalWiederholung);
+        clearTimeout(signalAusZeit);
+        signalWiederholung = null;
+        signalAusZeit = null;
+        signalStopKnopf.classList.remove('sichtbar');
+        if (navigator.vibrate) { navigator.vibrate(0); }
+    }
+
+    // Am Ende läutet der Signalton immer wieder, bis Hannes ihn abstellt.
+    // Nach 30 Sekunden geht er von selbst aus.
+    function signalStarten() {
+        signalStoppen();
+        var rundenLaenge = signalEinmalSpielen(signalAuswahl.value);
         if (navigator.vibrate) {
             navigator.vibrate([300, 150, 300, 150, 600]);
         }
+        signalStopKnopf.classList.add('sichtbar');
+        statusText.textContent = 'Zeit abgelaufen! Tippe auf „Signalton abstellen“.';
+        signalWiederholung = setInterval(function () {
+            signalEinmalSpielen(signalAuswahl.value);
+            if (navigator.vibrate) { navigator.vibrate([300, 150, 300]); }
+        }, Math.max(1600, rundenLaenge));
+        signalAusZeit = setTimeout(function () {
+            signalStoppen();
+            statusText.textContent = 'Zeit abgelaufen. Gut gemacht!';
+        }, 30000);
     }
 
-    document.getElementById('ton-test-knopf').addEventListener('click', function () {
-        tonVorbereiten();
-        endTon();
-        statusText.textContent = 'So klingt der Signalton am Ende des Timers.';
+    signalStopKnopf.addEventListener('click', function () {
+        signalStoppen();
+        statusText.textContent = 'Signalton abgestellt. Gut gemacht!';
     });
+
+    // Beim Auswählen kurz zur Probe spielen und die Auswahl merken
+    signalAuswahl.addEventListener('change', function () {
+        signalStoppen();
+        try { localStorage.setItem('hansilaris-signalton', signalAuswahl.value); } catch (fehler) {}
+        signalEinmalSpielen(signalAuswahl.value);
+        statusText.textContent = 'So klingt der ausgewählte Signalton.';
+    });
+
+    try {
+        var gespeicherterTon = localStorage.getItem('hansilaris-signalton');
+        if (gespeicherterTon && SIGNALTOENE[gespeicherterTon]) {
+            signalAuswahl.value = gespeicherterTon;
+        }
+    } catch (fehler) { /* dann bleibt der klassische Ton */ }
 
     function fertig() {
         stoppen();
@@ -660,7 +758,7 @@
         statusText.textContent = 'Zeit abgelaufen. Gut gemacht!';
         startKnopf.textContent = '▶ Start';
         musikPausieren();
-        endTon();
+        signalStarten();
     }
 
     function ticken() {
@@ -673,6 +771,7 @@
     }
 
     function starten() {
+        signalStoppen();
         if (gesamtSekunden <= 0) {
             statusText.textContent = 'Wähle zuerst eine Zeit aus.';
             return;
@@ -729,6 +828,7 @@
     });
 
     document.getElementById('reset-knopf').addEventListener('click', function () {
+        signalStoppen();
         stoppen();
         gesamtSekunden = 0;
         restSekunden = 0;
