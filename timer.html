@@ -3,260 +3,859 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Timer</title>
+    <title>Trainingstimer – Hansilaris Web App</title>
+
+    <!-- Gleiche Schriften wie auf der Startseite -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+
     <style>
+        /* Farben aus dem Bild der Startseite */
+        :root {
+            --creme: #fff8ec;
+            --pergament: #f6dbac;
+            --terracotta: #c6793f;
+            --braun: #5a402c;
+            --dunkelbraun: #3d2b1f;
+            --tuerkis: #2f9db3;
+        }
+
+        * { box-sizing: border-box; }
+
         html, body {
             margin: 0;
             padding: 0;
             min-height: 100%;
-            font-family: Arial, sans-serif;
-            color: #fff;
-            background: linear-gradient(180deg, #061627 0%, #0f2540 55%, #08131f 100%);
         }
 
         body {
+            font-family: "Nunito", "Segoe UI", Arial, Helvetica, sans-serif;
+            color: var(--dunkelbraun);
+            background: linear-gradient(170deg, #f7e7c6 0%, #eed3a3 55%, #e2c08a 100%);
+            min-height: 100vh;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
+        }
+
+        main {
+            width: min(100%, 760px);
+            margin: 0 auto;
+            padding: clamp(18px, 4vw, 40px) clamp(16px, 4vw, 32px) 34px;
+            flex: 1;
+        }
+
+        .kopf {
+            text-align: center;
+            margin-bottom: 18px;
+        }
+
+        .kopf h1 {
+            margin: 0;
+            font-family: "Caveat", "Segoe Script", "Brush Script MT", cursive;
+            font-size: clamp(2.8rem, 9vw, 4.4rem);
+            font-weight: 700;
+            line-height: 1.05;
+            color: #6b3f22;
+        }
+
+        .kopf p {
+            margin: 8px auto 0;
+            max-width: 560px;
+            line-height: 1.55;
+            color: #4a3626;
+        }
+
+        /* Karten wie auf der Startseite */
+        .karte {
+            background: linear-gradient(160deg, #fffaf0, #fbeed3);
+            border-radius: 22px 26px 20px 28px;
+            border: 1.5px solid rgba(90, 64, 44, 0.35);
+            box-shadow: 0 8px 22px rgba(90, 64, 44, 0.18);
+            padding: clamp(18px, 4vw, 28px);
+            margin-bottom: 18px;
+        }
+
+        .karte h2 {
+            margin: 0 0 10px;
+            font-family: "Caveat", "Segoe Script", "Brush Script MT", cursive;
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1.1;
+            color: #6b3f22;
+        }
+
+        /* Zeit-Auswahl */
+        .zeiten {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        @media (max-width: 480px) {
+            .zeiten { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        }
+
+        .zeit-knopf {
+            min-height: 50px;
+            padding: 8px 4px;
+            border-radius: 999px;
+            border: 2px solid rgba(90, 64, 44, 0.45);
+            background: var(--creme);
+            color: #6b3f22;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .zeit-knopf:hover { transform: translateY(-1px); }
+
+        .zeit-knopf.aktiv {
+            background: linear-gradient(160deg, #e08a4c, var(--terracotta) 60%, #a85a2c);
+            border-color: var(--braun);
+            color: var(--creme);
+            box-shadow: 0 4px 0 var(--braun);
+        }
+
+        .zeit-knopf:focus-visible,
+        .knopf:focus-visible,
+        .neben-knopf:focus-visible {
+            outline: 3px solid var(--tuerkis);
+            outline-offset: 2px;
+        }
+
+        /* Eigene Zeit */
+        .eigene-zeit {
+            display: flex;
             align-items: center;
-            padding: 20px;
-        }
-
-        .page {
-            width: min(100%, 960px);
-        }
-
-        .hero {
-            text-align: center;
-            margin-bottom: 28px;
-        }
-
-        .hero h1 {
-            margin: 0;
-            font-size: clamp(2rem, 3vw, 3.2rem);
-            letter-spacing: 0.05em;
-        }
-
-        .hero p {
-            margin: 12px auto 0;
-            max-width: 680px;
-            color: rgba(255, 255, 255, 0.8);
-            line-height: 1.6;
-        }
-
-        .card {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            border-radius: 24px;
-            box-shadow: 0 20px 80px rgba(0, 0, 0, 0.25);
-            backdrop-filter: blur(18px);
-            overflow: hidden;
-        }
-
-        .card-content {
-            padding: 32px;
-        }
-
-        .button-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(120px, 1fr));
-            gap: 14px;
-            margin-bottom: 28px;
-        }
-
-        .timer-button {
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            border-radius: 14px;
-            background: rgba(255, 255, 255, 0.08);
-            color: #fff;
-            padding: 16px 0;
-            font-size: 1rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
-        }
-
-        .timer-button:hover,
-        .timer-button.active {
-            background: rgba(255, 80, 80, 0.94);
-            border-color: rgba(255, 80, 80, 0.9);
-            transform: translateY(-2px);
-        }
-
-        .display {
-            display: grid;
+            justify-content: center;
             gap: 12px;
-            justify-items: center;
-            margin-bottom: 28px;
-        }
-
-        .clock {
-            width: 100%;
-            max-width: 420px;
-            padding: 28px 24px;
-            border-radius: 20px;
-            background: rgba(0, 0, 0, 0.45);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            text-align: center;
-        }
-
-        .clock .time {
-            font-size: clamp(2.5rem, 5vw, 4.5rem);
-            letter-spacing: 0.16em;
-            margin: 0;
-            font-family: 'Courier New', Courier, monospace;
-        }
-
-        .clock .status {
-            font-size: 1rem;
-            color: rgba(255, 255, 255, 0.75);
-            margin-top: 12px;
-        }
-
-        .footer-row {
-            display: flex;
-            justify-content: space-between;
             flex-wrap: wrap;
+            color: #4a3626;
+            font-weight: 700;
+        }
+
+        .eigene-zeit input {
+            width: 84px;
+            min-height: 48px;
+            padding: 8px 10px;
+            border-radius: 14px;
+            border: 2px solid rgba(90, 64, 44, 0.45);
+            background: #fff;
+            color: var(--dunkelbraun);
+            font-family: inherit;
+            font-size: 1.1rem;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        /* Runde Uhr mit Fortschrittsring */
+        .uhr-bereich {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            margin: 6px 0 18px;
+        }
+
+        .uhr {
+            position: relative;
+            width: min(78vw, 340px);
+            aspect-ratio: 1;
+        }
+
+        .uhr svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .ring-hintergrund {
+            fill: none;
+            stroke: rgba(198, 121, 63, 0.22);
+            stroke-width: 12;
+        }
+
+        .ring {
+            fill: none;
+            stroke: var(--tuerkis);
+            stroke-width: 12;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.25s linear;
+        }
+
+        .uhr-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+        }
+
+        .zeit-anzeige {
+            margin: 0;
+            font-size: clamp(3.2rem, 14vw, 4.6rem);
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            line-height: 1;
+            color: #6b3f22;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .status {
+            margin: 10px 0 0;
+            color: #4a3626;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+
+        /* Bedienknöpfe */
+        .bedienung {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
             gap: 12px;
         }
 
-        .home-link,
-        .reset-button {
-            display: inline-block;
-            padding: 14px 22px;
-            border-radius: 14px;
+        .knopf {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 56px;
+            padding: 12px 30px;
+            color: var(--creme);
+            background: linear-gradient(160deg, #e08a4c, var(--terracotta) 55%, #a85a2c);
             text-decoration: none;
+            border-radius: 999px;
+            border: 2px solid var(--braun);
+            box-shadow: 0 5px 0 var(--braun), 0 12px 24px rgba(90, 64, 44, 0.28);
+            font-family: inherit;
+            font-size: 1.1rem;
+            font-weight: 800;
+            text-shadow: 0 1px 2px rgba(61, 43, 31, 0.45);
+            cursor: pointer;
+            transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .knopf:hover {
+            filter: brightness(1.06);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 var(--braun), 0 16px 28px rgba(90, 64, 44, 0.30);
+        }
+
+        .knopf:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 var(--braun), 0 8px 16px rgba(90, 64, 44, 0.28);
+        }
+
+        .neben-knopf {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 56px;
+            padding: 12px 22px;
+            border-radius: 999px;
+            border: 2px solid rgba(90, 64, 44, 0.55);
+            background: var(--creme);
+            color: #6b3f22;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 800;
+            text-decoration: none;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .neben-knopf:hover { background: #fff; }
+
+        /* Musik */
+        .musik-zeile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
             font-weight: 700;
-            transition: transform 0.2s ease, background 0.2s ease;
+            color: #4a3626;
         }
 
-        .home-link {
-            background: rgba(255, 255, 255, 0.12);
-            color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.18);
+        .schalter {
+            position: relative;
+            width: 58px;
+            height: 34px;
+            flex: 0 0 auto;
         }
 
-        .home-link:hover {
-            transform: translateY(-1px);
-            background: rgba(255, 255, 255, 0.18);
-        }
-
-        .reset-button {
-            border: 1px solid rgba(255, 80, 80, 0.9);
-            background: rgba(255, 80, 80, 0.12);
-            color: #ff8a8a;
+        .schalter input {
+            position: absolute;
+            opacity: 0;
+            inset: 0;
+            margin: 0;
             cursor: pointer;
         }
 
-        .reset-button:hover {
-            transform: translateY(-1px);
-            background: rgba(255, 80, 80, 0.18);
+        .schalter .spur {
+            position: absolute;
+            inset: 0;
+            border-radius: 999px;
+            background: rgba(90, 64, 44, 0.30);
+            border: 2px solid rgba(90, 64, 44, 0.45);
+            transition: background 0.16s ease;
+            pointer-events: none;
         }
 
-        footer {
-            margin-top: 22px;
-            text-align: center;
-            color: rgba(255, 255, 255, 0.7);
+        .schalter .spur::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 4px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--creme);
+            box-shadow: 0 2px 6px rgba(61, 43, 31, 0.35);
+            transition: transform 0.16s ease;
+        }
+
+        .schalter input:checked + .spur { background: var(--tuerkis); }
+        .schalter input:checked + .spur::after { transform: translateX(24px); }
+        .schalter input:focus-visible + .spur {
+            outline: 3px solid var(--tuerkis);
+            outline-offset: 2px;
+        }
+
+        .musik-eingabe {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .musik-eingabe input[type="url"] {
+            flex: 1 1 260px;
+            min-height: 50px;
+            padding: 10px 14px;
+            border-radius: 14px;
+            border: 2px solid rgba(90, 64, 44, 0.45);
+            background: #fff;
+            color: var(--dunkelbraun);
+            font-family: inherit;
+            font-size: 1rem;
+        }
+
+        .hinweis {
+            margin: 10px 0 0;
+            color: #6b543f;
+            line-height: 1.5;
             font-size: 0.95rem;
         }
 
-        @media (max-width: 660px) {
-            .button-grid {
-                grid-template-columns: repeat(2, minmax(120px, 1fr));
+        .spieler-rahmen {
+            margin-top: 14px;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 2px solid rgba(90, 64, 44, 0.45);
+            background: #000;
+            aspect-ratio: 16 / 9;
+            display: none;
+        }
+
+        .spieler-rahmen.sichtbar { display: block; }
+
+        .spieler-rahmen iframe,
+        .spieler-rahmen > div {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+        }
+
+        .lautstaerke {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            margin-top: 14px;
+            font-weight: 700;
+            color: #4a3626;
+        }
+
+        .lautstaerke.sichtbar { display: flex; }
+
+        .lautstaerke input[type="range"] {
+            flex: 1;
+            accent-color: var(--terracotta);
+            min-height: 34px;
+        }
+
+        .unten {
+            text-align: center;
+            margin-top: 4px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+            background: rgba(61, 43, 31, 0.88);
+            color: var(--pergament);
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .knopf, .zeit-knopf, .ring, .schalter .spur, .schalter .spur::after {
+                transition: none;
             }
         }
     </style>
 </head>
+
 <body>
-<div class="page">
-    <section class="hero">
+
+<main>
+    <div class="kopf">
         <h1>Trainingstimer</h1>
-        <p>Wähle eine Dauer und starte den Countdown. Die digitale Uhr zeigt die verbleibende Zeit übersichtlich an.</p>
-    </section>
+        <p>Zeit auswählen, Start drücken – auf Wunsch mit deiner Musik von YouTube.</p>
+    </div>
 
-    <section class="card">
-        <div class="card-content">
-            <div class="button-grid">
-                <button class="timer-button" data-minutes="5">5 Minuten</button>
-                <button class="timer-button" data-minutes="10">10 Minuten</button>
-                <button class="timer-button" data-minutes="15">15 Minuten</button>
-                <button class="timer-button" data-minutes="20">20 Minuten</button>
-                <button class="timer-button" data-minutes="30">30 Minuten</button>
-                <button class="timer-button" data-minutes="60">60 Minuten</button>
-                <button class="timer-button" data-minutes="90">90 Minuten</button>
-            </div>
+    <section class="karte" aria-label="Timer">
+        <div class="zeiten" id="zeiten">
+            <button class="zeit-knopf" type="button" data-minuten="5">5 Min</button>
+            <button class="zeit-knopf" type="button" data-minuten="10">10 Min</button>
+            <button class="zeit-knopf" type="button" data-minuten="15">15 Min</button>
+            <button class="zeit-knopf" type="button" data-minuten="20">20 Min</button>
+            <button class="zeit-knopf" type="button" data-minuten="30">30 Min</button>
+            <button class="zeit-knopf" type="button" data-minuten="45">45 Min</button>
+            <button class="zeit-knopf" type="button" data-minuten="60">60 Min</button>
+            <button class="zeit-knopf" type="button" data-minuten="90">90 Min</button>
+        </div>
 
-            <div class="display">
-                <div class="clock">
-                    <p class="time" id="time-display">00:00</p>
-                    <p class="status" id="timer-status">Wähle eine Zeit, um zu starten.</p>
+        <div class="eigene-zeit">
+            <label for="eigene-minuten">Oder eigene Zeit:</label>
+            <input id="eigene-minuten" type="number" inputmode="numeric" min="1" max="600" step="1" placeholder="Min">
+            <span>Minuten</span>
+        </div>
+
+        <div class="uhr-bereich">
+            <div class="uhr">
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                    <circle class="ring-hintergrund" cx="100" cy="100" r="88"></circle>
+                    <circle class="ring" id="ring" cx="100" cy="100" r="88"></circle>
+                </svg>
+                <div class="uhr-text">
+                    <p class="zeit-anzeige" id="zeit-anzeige">00:00</p>
+                    <p class="status" id="status">Wähle eine Zeit und drücke Start.</p>
                 </div>
             </div>
+        </div>
 
-            <div class="footer-row">
-                <button class="reset-button" id="reset-button">Zurücksetzen</button>
-                <a class="home-link" href="index.html">Home</a>
-            </div>
+        <div class="bedienung">
+            <button class="knopf" id="start-knopf" type="button">▶ Start</button>
+            <button class="neben-knopf" id="plus-knopf" type="button">+1 Minute</button>
+            <button class="neben-knopf" id="reset-knopf" type="button">Zurücksetzen</button>
         </div>
     </section>
 
-    <footer>
-        © 2026 Hansilaris Web App
-    </footer>
-</div>
+    <section class="karte" aria-label="Musik von YouTube">
+        <h2>Musik dazu?</h2>
+
+        <div class="musik-zeile">
+            <label class="schalter">
+                <input type="checkbox" id="musik-an">
+                <span class="spur" aria-hidden="true"></span>
+            </label>
+            <span>Musik während des Timers abspielen</span>
+        </div>
+
+        <div class="musik-eingabe">
+            <input type="url" id="musik-link" inputmode="url"
+                   placeholder="YouTube-Link hier einfügen, z. B. https://www.youtube.com/watch?v=…"
+                   aria-label="YouTube-Link für die Musik">
+            <button class="neben-knopf" id="musik-uebernehmen" type="button">Musik übernehmen</button>
+        </div>
+
+        <p class="hinweis" id="musik-hinweis">
+            Füge den Link zu einem Musikvideo von YouTube ein. Die Musik startet dann
+            zusammen mit dem Timer, pausiert mit ihm und stoppt am Ende.
+            Dein Link wird auf diesem Gerät gespeichert.
+        </p>
+
+        <div class="spieler-rahmen" id="spieler-rahmen">
+            <div id="spieler"></div>
+        </div>
+
+        <div class="lautstaerke" id="lautstaerke-bereich">
+            <label for="lautstaerke">Lautstärke</label>
+            <input type="range" id="lautstaerke" min="0" max="100" value="70">
+        </div>
+    </section>
+
+    <div class="unten">
+        <a class="neben-knopf" href="index.html">← Zur Startseite</a>
+    </div>
+</main>
+
+<footer>
+    © 2026 Hansilaris Web App
+</footer>
 
 <script>
-    const buttons = document.querySelectorAll('.timer-button');
-    const display = document.getElementById('time-display');
-    const status = document.getElementById('timer-status');
-    const resetButton = document.getElementById('reset-button');
-    let intervalId = null;
-    let remainingSeconds = 0;
+    // ---------- Timer ----------
+    var gesamtSekunden = 0;      // eingestellte Dauer
+    var restSekunden = 0;        // noch übrige Zeit
+    var endZeitpunkt = null;     // wann der Timer endet (für genaue Zeit)
+    var laeuft = false;
+    var takt = null;
+    var bildschirmWach = null;   // verhindert, dass der Bildschirm dunkel wird
 
-    function formatTime(seconds) {
-        const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
-        const secs = (seconds % 60).toString().padStart(2, '0');
-        return `${mins}:${secs}`;
-    }
+    var anzeige = document.getElementById('zeit-anzeige');
+    var statusText = document.getElementById('status');
+    var startKnopf = document.getElementById('start-knopf');
+    var ring = document.getElementById('ring');
+    var RING_UMFANG = 2 * Math.PI * 88;
+    ring.style.strokeDasharray = RING_UMFANG;
+    ring.style.strokeDashoffset = RING_UMFANG;
 
-    function updateDisplay() {
-        display.textContent = formatTime(remainingSeconds);
-        if (remainingSeconds <= 0) {
-            status.textContent = 'Zeit abgelaufen!';
-            clearInterval(intervalId);
-            intervalId = null;
-            return;
+    function formatZeit(sekunden) {
+        sekunden = Math.max(0, Math.ceil(sekunden));
+        var stunden = Math.floor(sekunden / 3600);
+        var minuten = Math.floor((sekunden % 3600) / 60);
+        var sek = sekunden % 60;
+        function zwei(zahl) { return (zahl < 10 ? '0' : '') + zahl; }
+        if (stunden > 0) {
+            return stunden + ':' + zwei(minuten) + ':' + zwei(sek);
         }
-        status.textContent = `Verbleibende Zeit: ${formatTime(remainingSeconds)}`;
+        return zwei(minuten) + ':' + zwei(sek);
     }
 
-    function startTimer(minutes) {
-        remainingSeconds = minutes * 60;
-        clearInterval(intervalId);
-        buttons.forEach(button => button.classList.remove('active'));
-        document.querySelector(`.timer-button[data-minutes="${minutes}"]`).classList.add('active');
-        status.textContent = `Timer läuft: ${minutes} Minuten`;
-        updateDisplay();
-        intervalId = setInterval(() => {
-            remainingSeconds -= 1;
-            updateDisplay();
-        }, 1000);
+    function uhrzeitText(zeitpunkt) {
+        var datum = new Date(zeitpunkt);
+        function zwei(zahl) { return (zahl < 10 ? '0' : '') + zahl; }
+        return zwei(datum.getHours()) + ':' + zwei(datum.getMinutes());
     }
 
-    buttons.forEach(button => {
-        button.addEventListener('click', () => {
-            const minutes = parseInt(button.dataset.minutes, 10);
-            startTimer(minutes);
+    function zeichnen() {
+        anzeige.textContent = formatZeit(restSekunden);
+        var anteil = gesamtSekunden > 0 ? restSekunden / gesamtSekunden : 0;
+        anteil = Math.min(1, Math.max(0, anteil));
+        ring.style.strokeDashoffset = RING_UMFANG * (1 - anteil);
+    }
+
+    function zeitWaehlen(minuten) {
+        stoppen();
+        gesamtSekunden = minuten * 60;
+        restSekunden = gesamtSekunden;
+        statusText.textContent = minuten + ' Minuten bereit. Drücke Start.';
+        startKnopf.textContent = '▶ Start';
+        zeichnen();
+    }
+
+    document.querySelectorAll('.zeit-knopf').forEach(function (knopf) {
+        knopf.addEventListener('click', function () {
+            document.querySelectorAll('.zeit-knopf').forEach(function (k) {
+                k.classList.remove('aktiv');
+            });
+            knopf.classList.add('aktiv');
+            document.getElementById('eigene-minuten').value = '';
+            zeitWaehlen(parseInt(knopf.getAttribute('data-minuten'), 10));
         });
     });
 
-    resetButton.addEventListener('click', () => {
-        clearInterval(intervalId);
-        intervalId = null;
-        remainingSeconds = 0;
-        display.textContent = '00:00';
-        status.textContent = 'Wähle eine Zeit, um zu starten.';
-        buttons.forEach(button => button.classList.remove('active'));
+    document.getElementById('eigene-minuten').addEventListener('change', function (ereignis) {
+        var minuten = parseInt(ereignis.target.value, 10);
+        if (!minuten || minuten < 1) { return; }
+        if (minuten > 600) { minuten = 600; ereignis.target.value = '600'; }
+        document.querySelectorAll('.zeit-knopf').forEach(function (k) {
+            k.classList.remove('aktiv');
+        });
+        zeitWaehlen(minuten);
     });
+
+    function bildschirmAnlassen() {
+        if ('wakeLock' in navigator && !bildschirmWach) {
+            navigator.wakeLock.request('screen').then(function (sperre) {
+                bildschirmWach = sperre;
+                sperre.addEventListener('release', function () {
+                    bildschirmWach = null;
+                });
+            }).catch(function () { /* nicht schlimm, geht auch ohne */ });
+        }
+    }
+
+    function bildschirmFreigeben() {
+        if (bildschirmWach) {
+            bildschirmWach.release().catch(function () {});
+            bildschirmWach = null;
+        }
+    }
+
+    function endTon() {
+        // Sanfter Dreiklang als Signal, ohne Audiodatei
+        try {
+            var AudioKlasse = window.AudioContext || window.webkitAudioContext;
+            var ctx = new AudioKlasse();
+            [523.25, 659.25, 783.99].forEach(function (frequenz, i) {
+                var osz = ctx.createOscillator();
+                var laut = ctx.createGain();
+                osz.type = 'sine';
+                osz.frequency.value = frequenz;
+                var beginn = ctx.currentTime + i * 0.28;
+                laut.gain.setValueAtTime(0.0001, beginn);
+                laut.gain.exponentialRampToValueAtTime(0.35, beginn + 0.03);
+                laut.gain.exponentialRampToValueAtTime(0.0001, beginn + 0.9);
+                osz.connect(laut).connect(ctx.destination);
+                osz.start(beginn);
+                osz.stop(beginn + 1);
+            });
+        } catch (fehler) { /* Ton geht nicht überall, Vibrieren hilft */ }
+        if (navigator.vibrate) {
+            navigator.vibrate([250, 120, 250, 120, 450]);
+        }
+    }
+
+    function fertig() {
+        stoppen();
+        restSekunden = 0;
+        zeichnen();
+        statusText.textContent = 'Zeit abgelaufen. Gut gemacht!';
+        startKnopf.textContent = '▶ Start';
+        musikPausieren();
+        endTon();
+    }
+
+    function ticken() {
+        restSekunden = (endZeitpunkt - Date.now()) / 1000;
+        if (restSekunden <= 0) {
+            fertig();
+            return;
+        }
+        zeichnen();
+    }
+
+    function starten() {
+        if (gesamtSekunden <= 0) {
+            statusText.textContent = 'Wähle zuerst eine Zeit aus.';
+            return;
+        }
+        if (restSekunden <= 0) {
+            restSekunden = gesamtSekunden;
+        }
+        endZeitpunkt = Date.now() + restSekunden * 1000;
+        laeuft = true;
+        clearInterval(takt);
+        takt = setInterval(ticken, 200);
+        ticken();
+        statusText.textContent = 'Timer läuft, fertig um ' + uhrzeitText(endZeitpunkt) + ' Uhr.';
+        startKnopf.textContent = '❚❚ Pause';
+        bildschirmAnlassen();
+        musikStarten();
+    }
+
+    function pausieren() {
+        restSekunden = Math.max(0, (endZeitpunkt - Date.now()) / 1000);
+        stoppen();
+        zeichnen();
+        statusText.textContent = 'Pause. Noch ' + formatZeit(restSekunden) + ' übrig.';
+        startKnopf.textContent = '▶ Weiter';
+        musikPausieren();
+    }
+
+    function stoppen() {
+        laeuft = false;
+        clearInterval(takt);
+        takt = null;
+        bildschirmFreigeben();
+    }
+
+    startKnopf.addEventListener('click', function () {
+        if (laeuft) { pausieren(); } else { starten(); }
+    });
+
+    document.getElementById('plus-knopf').addEventListener('click', function () {
+        if (gesamtSekunden <= 0) {
+            statusText.textContent = 'Wähle zuerst eine Zeit aus.';
+            return;
+        }
+        gesamtSekunden += 60;
+        restSekunden += 60;
+        if (laeuft) {
+            endZeitpunkt += 60 * 1000;
+            statusText.textContent = 'Timer läuft, fertig um ' + uhrzeitText(endZeitpunkt) + ' Uhr.';
+        } else {
+            statusText.textContent = 'Noch ' + formatZeit(restSekunden) + ' übrig.';
+        }
+        zeichnen();
+    });
+
+    document.getElementById('reset-knopf').addEventListener('click', function () {
+        stoppen();
+        gesamtSekunden = 0;
+        restSekunden = 0;
+        document.querySelectorAll('.zeit-knopf').forEach(function (k) {
+            k.classList.remove('aktiv');
+        });
+        document.getElementById('eigene-minuten').value = '';
+        statusText.textContent = 'Wähle eine Zeit und drücke Start.';
+        startKnopf.textContent = '▶ Start';
+        zeichnen();
+        musikPausieren();
+    });
+
+    // Wenn man kurz in eine andere App wechselt, bleibt die Zeit genau,
+    // weil mit dem Endzeitpunkt gerechnet wird.
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && laeuft) {
+            bildschirmAnlassen();
+            ticken();
+        }
+    });
+
+    zeichnen();
+
+    // ---------- Musik von YouTube ----------
+    var musikAn = document.getElementById('musik-an');
+    var musikLink = document.getElementById('musik-link');
+    var musikHinweis = document.getElementById('musik-hinweis');
+    var spielerRahmen = document.getElementById('spieler-rahmen');
+    var lautstaerkeBereich = document.getElementById('lautstaerke-bereich');
+    var lautstaerke = document.getElementById('lautstaerke');
+    var spieler = null;
+    var spielerBereit = false;
+    var aktuelleVideoId = null;
+
+    function videoIdAusLink(text) {
+        text = (text || '').trim();
+        if (/^[A-Za-z0-9_-]{11}$/.test(text)) { return text; }
+        var treffer = text.match(
+            /(?:youtube\.com\/(?:watch\?[^#]*v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+        );
+        return treffer ? treffer[1] : null;
+    }
+
+    function spielerErstellen(videoId) {
+        aktuelleVideoId = videoId;
+        spielerBereit = false;
+        spielerRahmen.classList.add('sichtbar');
+        lautstaerkeBereich.classList.add('sichtbar');
+
+        function bauen() {
+            if (spieler && spieler.destroy) { spieler.destroy(); }
+            var ziel = document.createElement('div');
+            ziel.id = 'spieler';
+            spielerRahmen.innerHTML = '';
+            spielerRahmen.appendChild(ziel);
+            spieler = new YT.Player('spieler', {
+                videoId: videoId,
+                playerVars: { rel: 0, playsinline: 1 },
+                events: {
+                    onReady: function (ereignis) {
+                        spielerBereit = true;
+                        ereignis.target.setVolume(parseInt(lautstaerke.value, 10));
+                        musikHinweis.textContent =
+                            'Musik ist bereit. Sie startet zusammen mit dem Timer, ' +
+                            'wenn der Schalter oben eingeschaltet ist.';
+                        if (laeuft && musikAn.checked) { musikStarten(); }
+                    },
+                    onError: function () {
+                        spielerBereit = false;
+                        musikHinweis.textContent =
+                            'Dieses Video darf leider nicht auf anderen Websites ' +
+                            'abgespielt werden. Bitte versuche ein anderes Musikvideo.';
+                    }
+                }
+            });
+        }
+
+        if (window.YT && YT.Player) {
+            bauen();
+        } else {
+            window.onYouTubeIframeAPIReady = bauen;
+            if (!document.getElementById('youtube-api')) {
+                var skript = document.createElement('script');
+                skript.id = 'youtube-api';
+                skript.src = 'https://www.youtube.com/iframe_api';
+                document.head.appendChild(skript);
+            }
+        }
+    }
+
+    function musikUebernehmen() {
+        var videoId = videoIdAusLink(musikLink.value);
+        if (!videoId) {
+            musikHinweis.textContent =
+                'Das sieht noch nicht nach einem YouTube-Link aus. ' +
+                'Öffne das Musikvideo auf YouTube, tippe auf „Teilen“ und füge den Link hier ein.';
+            return;
+        }
+        try {
+            localStorage.setItem('hansilaris-musik-link', musikLink.value.trim());
+            localStorage.setItem('hansilaris-musik-an', musikAn.checked ? '1' : '0');
+        } catch (fehler) { /* Speichern geht nicht überall */ }
+        musikHinweis.textContent = 'Musik wird geladen …';
+        spielerErstellen(videoId);
+    }
+
+    document.getElementById('musik-uebernehmen').addEventListener('click', musikUebernehmen);
+    musikLink.addEventListener('keydown', function (ereignis) {
+        if (ereignis.key === 'Enter') { musikUebernehmen(); }
+    });
+
+    musikAn.addEventListener('change', function () {
+        try {
+            localStorage.setItem('hansilaris-musik-an', musikAn.checked ? '1' : '0');
+        } catch (fehler) {}
+        if (musikAn.checked && laeuft) {
+            musikStarten();
+        } else if (!musikAn.checked) {
+            musikPausieren();
+        }
+    });
+
+    lautstaerke.addEventListener('input', function () {
+        if (spieler && spielerBereit && spieler.setVolume) {
+            spieler.setVolume(parseInt(lautstaerke.value, 10));
+        }
+    });
+
+    function musikStarten() {
+        if (!musikAn.checked) { return; }
+        if (spieler && spielerBereit && spieler.playVideo) {
+            spieler.playVideo();
+        } else if (!aktuelleVideoId) {
+            musikHinweis.textContent =
+                'Musik ist eingeschaltet, aber noch kein Video ausgewählt. ' +
+                'Füge oben einen YouTube-Link ein und tippe auf „Musik übernehmen“.';
+        }
+    }
+
+    function musikPausieren() {
+        if (spieler && spielerBereit && spieler.pauseVideo) {
+            spieler.pauseVideo();
+        }
+    }
+
+    // Gespeicherte Musik vom letzten Mal wieder laden
+    try {
+        var gespeicherterLink = localStorage.getItem('hansilaris-musik-link');
+        var gespeichertAn = localStorage.getItem('hansilaris-musik-an');
+        if (gespeichertAn === '1') { musikAn.checked = true; }
+        if (gespeicherterLink) {
+            musikLink.value = gespeicherterLink;
+            var gespeicherteId = videoIdAusLink(gespeicherterLink);
+            if (gespeicherteId) { spielerErstellen(gespeicherteId); }
+        }
+    } catch (fehler) { /* dann eben ohne gespeicherte Musik */ }
 </script>
+
 </body>
 </html>
