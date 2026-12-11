@@ -52,38 +52,18 @@
             flex-direction: column;
         }
 
-        /* Kopfbereich mit Titel in Handschrift, wie im Bild */
-        header {
-            text-align: center;
-            padding: clamp(28px, 7vh, 72px) 20px 8px;
-        }
-
-        header h1 {
-            margin: 0;
-            font-family: "Caveat", "Segoe Script", "Brush Script MT", cursive;
-            font-size: clamp(3.4rem, 10vw, 5.8rem);
-            font-weight: 700;
-            line-height: 1.05;
-            color: var(--creme);
-            text-shadow: 0 2px 0 rgba(90, 64, 44, 0.55),
-                         0 6px 22px rgba(61, 43, 31, 0.65);
-        }
-
-        header p {
-            margin: 6px auto 0;
-            max-width: 560px;
-            font-size: clamp(1.02rem, 2.6vw, 1.22rem);
-            font-weight: 700;
-            line-height: 1.5;
-            color: var(--creme);
-            text-shadow: 0 2px 10px rgba(61, 43, 31, 0.85);
+        /* Abstand oben: Die Schrift steht schon im Hintergrundbild,
+           deshalb kommt hier kein eigener Text darüber */
+        .bild-abstand {
+            height: clamp(120px, 26vh, 260px);
+            flex: 0 0 auto;
         }
 
         /* Inhalt: auf dem Computer zentriert und nicht zu breit */
         main {
-            width: min(100%, 1040px);
+            width: min(100%, 920px);
             margin: 0 auto;
-            padding: clamp(16px, 4vw, 40px);
+            padding: clamp(12px, 3vw, 28px);
             flex: 1;
         }
 
@@ -91,15 +71,15 @@
         .karten {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 18px;
+            gap: 14px;
         }
 
         /* Karten wie Pergamentpapier aus dem Bild, mit brauner Tusche-Linie */
         .block {
             background: linear-gradient(160deg,
-                        rgba(252, 240, 214, 0.94),
-                        rgba(246, 219, 172, 0.90));
-            padding: clamp(18px, 4vw, 28px);
+                        rgba(252, 240, 214, 0.86),
+                        rgba(246, 219, 172, 0.80));
+            padding: clamp(14px, 3vw, 20px);
             /* Leicht ungleiche Ecken wirken handgemalt statt maschinell */
             border-radius: 24px 30px 22px 32px;
             border: 2px solid rgba(90, 64, 44, 0.55);
@@ -111,14 +91,14 @@
         .block h2 {
             margin: 0 0 6px;
             font-family: "Caveat", "Segoe Script", "Brush Script MT", cursive;
-            font-size: clamp(2rem, 5.5vw, 2.5rem);
+            font-size: clamp(1.75rem, 4.5vw, 2.15rem);
             font-weight: 700;
             line-height: 1.1;
             color: #6b3f22;
         }
 
         .block p {
-            margin: 0 0 18px;
+            margin: 0 0 12px;
             line-height: 1.55;
             color: #4a3626;
         }
@@ -134,8 +114,8 @@
             align-items: center;
             justify-content: center;
             gap: 12px;
-            min-height: 56px;
-            padding: 13px 26px;
+            min-height: 48px;
+            padding: 10px 20px;
             color: var(--creme);
             background: linear-gradient(160deg, #e08a4c, var(--terracotta) 55%, #a85a2c);
             text-decoration: none;
@@ -143,7 +123,7 @@
             border: 2px solid var(--braun);
             box-shadow: 0 6px 0 var(--braun),
                         0 16px 30px rgba(61, 43, 31, 0.35);
-            font-size: 1.06rem;
+            font-size: 1rem;
             font-weight: 800;
             letter-spacing: 0.01em;
             text-shadow: 0 1px 2px rgba(61, 43, 31, 0.45);
@@ -194,9 +174,28 @@
             outline-offset: 3px;
         }
 
+        /* Aktienscanner ist noch in Vorbereitung: Button ohne Link */
+        .link-button.vorbereitet {
+            background: linear-gradient(160deg, #b79e74, #8a7350);
+            cursor: default;
+            opacity: 0.9;
+        }
+
+        .link-button.vorbereitet::after {
+            content: "…";
+            background: var(--braun);
+        }
+
+        .link-button.vorbereitet:hover {
+            filter: none;
+            transform: none;
+            box-shadow: 0 6px 0 var(--braun),
+                        0 16px 30px rgba(61, 43, 31, 0.35);
+        }
+
         footer {
             text-align: center;
-            padding: 18px 20px calc(18px + env(safe-area-inset-bottom));
+            padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
             background: rgba(61, 43, 31, 0.85);
             color: var(--pergament);
             font-size: 0.95rem;
@@ -211,6 +210,13 @@
 
             .block.willkommen {
                 grid-column: 1 / -1;
+            }
+        }
+
+        /* Computer: Klettervideos, Timer und Aktienscanner nebeneinander */
+        @media (min-width: 980px) {
+            .karten {
+                grid-template-columns: 1fr 1fr 1fr;
             }
         }
 
@@ -235,10 +241,8 @@
 
 <body>
 
-<header>
-    <h1>Hansilaris</h1>
-    <p>Willkommen auf meiner Website. Hier übe ich programmieren.</p>
-</header>
+<!-- Kein eigener Titel: Die Schrift steht schon im Hintergrundbild -->
+<div class="bild-abstand" aria-hidden="true"></div>
 
 <main>
     <div class="karten">
@@ -251,6 +255,12 @@
             <h2>Klettervideos</h2>
             <p>Hier geht es zu meinen Klettervideos:</p>
             <a class="link-button" href="klettervideos.html">Zu meinen Klettervideos</a>
+        </section>
+
+        <section class="block">
+            <h2>Aktienscanner</h2>
+            <p>Hier kommt mein Aktienscanner hin: günstig bewertete Aktien aus Europa und den USA finden.</p>
+            <span class="link-button vorbereitet" aria-disabled="true">In Vorbereitung</span>
         </section>
 
         <section class="block">
