@@ -508,12 +508,20 @@
         <div class="signal-auswahl">
             <label for="signalton">🔔 Signalton am Ende:</label>
             <select id="signalton">
-                <option value="klassisch">Klassisch – drei Töne</option>
-                <option value="glocke">Glocke</option>
-                <option value="piep">Piepton</option>
-                <option value="fanfare">Fanfare</option>
-                <option value="sanft">Sanfter Dreiklang</option>
+                <option value="klangschale">Klangschale – ruhig und warm</option>
+                <option value="almglocke">Almglocke</option>
+                <option value="marimba">Marimba-Melodie</option>
+                <option value="vogel">Vogel am Morgen</option>
+                <option value="gong">Tiefer Gong</option>
+                <option value="wecker">Küchenwecker</option>
+                <option value="melodie">Sanfte Melodie</option>
+                <option value="stumm">Kein Ton – nur Vibrieren</option>
             </select>
+        </div>
+        <div class="lautstaerke sichtbar" style="max-width:520px;margin:12px auto 0;">
+            <label for="signal-lautstaerke">Signal-Lautstärke</label>
+            <input type="range" id="signal-lautstaerke" min="10" max="100" value="80">
+            <span id="signal-lautstaerke-wert">80&nbsp;%</span>
         </div>
         <p class="hinweis" style="text-align:center;">
             Beim Auswählen hörst du den Ton kurz zur Probe. Am Ende läutet er,
@@ -682,35 +690,148 @@
     var signalWiederholung = null;
     var signalAusZeit = null;
 
-    // Die auswählbaren Signaltöne: Tonhöhen, Klangart und Abstand
+    // Die auswählbaren Signaltöne werden aus mehreren Teiltönen gebaut,
+    // damit sie wie echte Glocken und Instrumente klingen statt wie Pieptöne.
+    var signalLautstaerke = document.getElementById('signal-lautstaerke');
+    var signalLautstaerkeWert = document.getElementById('signal-lautstaerke-wert');
+
+    function signalAusgang(ctx) {
+        // Hauptlautstärke plus ein leichter Raumklang (Echo)
+        var haupt = ctx.createGain();
+        haupt.gain.value = (parseInt(signalLautstaerke.value, 10) || 80) / 100;
+        haupt.connect(ctx.destination);
+        var echo = ctx.createDelay(1);
+        echo.delayTime.value = 0.18;
+        var echoRueck = ctx.createGain();
+        echoRueck.gain.value = 0.25;
+        var echoLaut = ctx.createGain();
+        echoLaut.gain.value = 0.16;
+        haupt.connect(echo);
+        echo.connect(echoRueck);
+        echoRueck.connect(echo);
+        echo.connect(echoLaut);
+        echoLaut.connect(ctx.destination);
+        return haupt;
+    }
+
+    function teilton(ctx, ausgang, frequenz, beginn, dauer, lautstaerke, anstieg) {
+        var osz = ctx.createOscillator();
+        var laut = ctx.createGain();
+        osz.type = 'sine';
+        osz.frequency.value = frequenz;
+        laut.gain.setValueAtTime(0.0001, beginn);
+        laut.gain.exponentialRampToValueAtTime(Math.max(0.0002, lautstaerke), beginn + (anstieg || 0.01));
+        laut.gain.exponentialRampToValueAtTime(0.0001, beginn + dauer);
+        osz.connect(laut).connect(ausgang);
+        osz.start(beginn);
+        osz.stop(beginn + dauer + 0.1);
+    }
+
+    // Glocke oder Klangschale: Grundton mit metallischen Obertönen
+    function glocke(ctx, ausgang, grundton, beginn, dauer, lautstaerke) {
+        var teile = [
+            [1, 1.0, 1.0], [2.02, 0.55, 0.7], [2.74, 0.38, 0.5],
+            [3.76, 0.22, 0.35], [5.4, 0.10, 0.2]
+        ];
+        teile.forEach(function (teil) {
+            teilton(ctx, ausgang, grundton * teil[0], beginn,
+                    dauer * teil[2], lautstaerke * teil[1], 0.008);
+        });
+    }
+
+    // Marimba: kurzer, warmer Anschlag
+    function marimbaTon(ctx, ausgang, frequenz, beginn, lautstaerke) {
+        teilton(ctx, ausgang, frequenz, beginn, 0.85, lautstaerke, 0.005);
+        teilton(ctx, ausgang, frequenz * 4, beginn, 0.18, lautstaerke * 0.22, 0.004);
+        teilton(ctx, ausgang, frequenz * 9.2, beginn, 0.06, lautstaerke * 0.06, 0.003);
+    }
+
+    // Vogelzwitschern: Ton gleitet schnell auf und ab
+    function zwitschern(ctx, ausgang, beginn, grundton) {
+        var osz = ctx.createOscillator();
+        var laut = ctx.createGain();
+        osz.type = 'sine';
+        osz.frequency.setValueAtTime(grundton, beginn);
+        osz.frequency.exponentialRampToValueAtTime(grundton * 1.35, beginn + 0.07);
+        osz.frequency.exponentialRampToValueAtTime(grundton * 0.92, beginn + 0.16);
+        laut.gain.setValueAtTime(0.0001, beginn);
+        laut.gain.exponentialRampToValueAtTime(0.16, beginn + 0.03);
+        laut.gain.exponentialRampToValueAtTime(0.0001, beginn + 0.2);
+        osz.connect(laut).connect(ausgang);
+        osz.start(beginn);
+        osz.stop(beginn + 0.25);
+    }
+
     var SIGNALTOENE = {
-        klassisch: { frequenzen: [880, 880, 1174.66], typ: 'sine',     abstand: 0.32, dauer: 0.3,  lautstaerke: 0.55 },
-        glocke:    { frequenzen: [1567.98, 1318.51, 1046.5], typ: 'triangle', abstand: 0.45, dauer: 0.85, lautstaerke: 0.5 },
-        piep:      { frequenzen: [1046.5, 1046.5, 1046.5, 1046.5], typ: 'square', abstand: 0.22, dauer: 0.16, lautstaerke: 0.28 },
-        fanfare:   { frequenzen: [523.25, 659.25, 783.99, 1046.5], typ: 'triangle', abstand: 0.24, dauer: 0.42, lautstaerke: 0.5 },
-        sanft:     { frequenzen: [523.25, 659.25, 783.99], typ: 'sine', abstand: 0.38, dauer: 0.8, lautstaerke: 0.38 }
+        klangschale: true, almglocke: true, marimba: true, vogel: true,
+        gong: true, wecker: true, melodie: true, stumm: true
     };
 
     function signalEinmalSpielen(name) {
+        if (name === 'stumm') { return 2200; }
         var ctx = tonVorbereiten();
         if (!ctx) { return 0; }
-        var ton = SIGNALTOENE[name] || SIGNALTOENE.klassisch;
-        ton.frequenzen.forEach(function (frequenz, i) {
-            var osz = ctx.createOscillator();
-            var laut = ctx.createGain();
-            osz.type = ton.typ;
-            osz.frequency.value = frequenz;
-            var beginn = ctx.currentTime + i * ton.abstand;
-            laut.gain.setValueAtTime(0.0001, beginn);
-            laut.gain.exponentialRampToValueAtTime(ton.lautstaerke, beginn + 0.03);
-            laut.gain.exponentialRampToValueAtTime(0.0001, beginn + ton.dauer);
-            osz.connect(laut).connect(ctx.destination);
-            osz.start(beginn);
-            osz.stop(beginn + ton.dauer + 0.05);
-        });
-        // Länge einer Runde in Millisekunden, plus kurze Pause
-        return (ton.frequenzen.length * ton.abstand + 0.7) * 1000;
+        var ausgang = signalAusgang(ctx);
+        var t = ctx.currentTime + 0.05;
+        var i;
+
+        if (name === 'almglocke') {
+            glocke(ctx, ausgang, 880, t, 1.6, 0.30);
+            glocke(ctx, ausgang, 1046.5, t + 0.55, 1.6, 0.26);
+            glocke(ctx, ausgang, 880, t + 1.1, 2.0, 0.30);
+            return 3000;
+        }
+        if (name === 'marimba') {
+            [659.25, 783.99, 880, 1046.5, 880, 783.99].forEach(function (f, nr) {
+                marimbaTon(ctx, ausgang, f, t + nr * 0.28, 0.42);
+            });
+            return 2700;
+        }
+        if (name === 'vogel') {
+            for (i = 0; i < 3; i++) {
+                zwitschern(ctx, ausgang, t + i * 0.55, 2400 + i * 250);
+                zwitschern(ctx, ausgang, t + i * 0.55 + 0.24, 2900 - i * 180);
+            }
+            return 2400;
+        }
+        if (name === 'gong') {
+            glocke(ctx, ausgang, 98, t, 4.2, 0.65);
+            glocke(ctx, ausgang, 147, t + 0.06, 3.6, 0.30);
+            return 4400;
+        }
+        if (name === 'wecker') {
+            for (i = 0; i < 9; i++) {
+                glocke(ctx, ausgang, i % 2 ? 1567.98 : 1318.51, t + i * 0.17, 0.5, 0.20);
+            }
+            return 2200;
+        }
+        if (name === 'melodie') {
+            [523.25, 659.25, 783.99, 659.25, 880, 783.99].forEach(function (f, nr) {
+                teilton(ctx, ausgang, f, t + nr * 0.34, 1.1, 0.34, 0.015);
+                teilton(ctx, ausgang, f * 2, t + nr * 0.34, 0.45, 0.07, 0.01);
+            });
+            return 3200;
+        }
+        // Klangschale als ruhiger Standard
+        glocke(ctx, ausgang, 196, t, 3.8, 0.55);
+        glocke(ctx, ausgang, 294, t + 1.25, 3.2, 0.34);
+        return 4600;
     }
+
+    signalLautstaerke.addEventListener('input', function () {
+        signalLautstaerkeWert.innerHTML = signalLautstaerke.value + '&nbsp;%';
+        try { localStorage.setItem('hansilaris-signal-lautstaerke', signalLautstaerke.value); } catch (fehler) {}
+    });
+    signalLautstaerke.addEventListener('change', function () {
+        signalEinmalSpielen(signalAuswahl.value);
+    });
+    try {
+        var gespeicherteSignalLautstaerke = localStorage.getItem('hansilaris-signal-lautstaerke');
+        if (gespeicherteSignalLautstaerke) {
+            signalLautstaerke.value = gespeicherteSignalLautstaerke;
+            signalLautstaerkeWert.innerHTML = gespeicherteSignalLautstaerke + '&nbsp;%';
+        }
+    } catch (fehler) {}
 
     function signalStoppen() {
         clearInterval(signalWiederholung);
@@ -759,7 +880,7 @@
         if (gespeicherterTon && SIGNALTOENE[gespeicherterTon]) {
             signalAuswahl.value = gespeicherterTon;
         }
-    } catch (fehler) { /* dann bleibt der klassische Ton */ }
+    } catch (fehler) { /* dann bleibt die Klangschale */ }
 
     function fertig() {
         stoppen();
