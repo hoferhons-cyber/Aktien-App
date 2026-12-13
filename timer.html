@@ -508,13 +508,9 @@
         <div class="signal-auswahl">
             <label for="signalton">🔔 Signalton am Ende:</label>
             <select id="signalton">
-                <option value="klangschale">Klangschale – ruhig und warm</option>
-                <option value="almglocke">Almglocke</option>
-                <option value="marimba">Marimba-Melodie</option>
-                <option value="vogel">Vogel am Morgen</option>
-                <option value="gong">Tiefer Gong</option>
-                <option value="wecker">Küchenwecker</option>
-                <option value="melodie">Sanfte Melodie</option>
+                <option value="alarm">Alarm – wie der klassische Wecker</option>
+                <option value="alte-hupe">Alte Hupe – wie ein altes Auto</option>
+                <option value="glockenturm">Glockenturm – wie Kirchenglocken</option>
                 <option value="stumm">Kein Ton – nur Vibrieren</option>
             </select>
         </div>
@@ -691,8 +687,8 @@
     var signalWiederholung = null;
     var signalAusZeit = null;
 
-    // Die auswählbaren Signaltöne werden aus mehreren Teiltönen gebaut,
-    // damit sie wie echte Glocken und Instrumente klingen statt wie Pieptöne.
+    // Eigene Signaltöne in der Richtung der klassischen Apple-Töne
+    // Alarm, Alte Hupe und Glockenturm, aus mehreren Teiltönen gebaut.
     var signalLautstaerke = document.getElementById('signal-lautstaerke');
     var signalLautstaerkeWert = document.getElementById('signal-lautstaerke-wert');
 
@@ -740,32 +736,29 @@
         });
     }
 
-    // Marimba: kurzer, warmer Anschlag
-    function marimbaTon(ctx, ausgang, frequenz, beginn, lautstaerke) {
-        teilton(ctx, ausgang, frequenz, beginn, 0.85, lautstaerke, 0.005);
-        teilton(ctx, ausgang, frequenz * 4, beginn, 0.18, lautstaerke * 0.22, 0.004);
-        teilton(ctx, ausgang, frequenz * 9.2, beginn, 0.06, lautstaerke * 0.06, 0.003);
-    }
-
-    // Vogelzwitschern: Ton gleitet schnell auf und ab
-    function zwitschern(ctx, ausgang, beginn, grundton) {
-        var osz = ctx.createOscillator();
-        var laut = ctx.createGain();
-        osz.type = 'sine';
-        osz.frequency.setValueAtTime(grundton, beginn);
-        osz.frequency.exponentialRampToValueAtTime(grundton * 1.35, beginn + 0.07);
-        osz.frequency.exponentialRampToValueAtTime(grundton * 0.92, beginn + 0.16);
-        laut.gain.setValueAtTime(0.0001, beginn);
-        laut.gain.exponentialRampToValueAtTime(0.16, beginn + 0.03);
-        laut.gain.exponentialRampToValueAtTime(0.0001, beginn + 0.2);
-        osz.connect(laut).connect(ausgang);
-        osz.start(beginn);
-        osz.stop(beginn + 0.25);
+    // Alte Autohupe: zwei Töne gleiten nach unten, mit leichtem Schnarren
+    function hupeTon(ctx, ausgang, beginn, dauer, startTon, endTon, lautstaerke) {
+        [1, 1.5].forEach(function (faktor, nr) {
+            var osz = ctx.createOscillator();
+            var filter = ctx.createBiquadFilter();
+            var laut = ctx.createGain();
+            osz.type = 'sawtooth';
+            osz.frequency.setValueAtTime(startTon * faktor, beginn);
+            osz.frequency.exponentialRampToValueAtTime(endTon * faktor, beginn + dauer);
+            filter.type = 'lowpass';
+            filter.frequency.value = 1400;
+            laut.gain.setValueAtTime(0.0001, beginn);
+            laut.gain.exponentialRampToValueAtTime(lautstaerke / (nr + 1), beginn + 0.05);
+            laut.gain.setValueAtTime(lautstaerke / (nr + 1), beginn + dauer - 0.08);
+            laut.gain.exponentialRampToValueAtTime(0.0001, beginn + dauer);
+            osz.connect(filter).connect(laut).connect(ausgang);
+            osz.start(beginn);
+            osz.stop(beginn + dauer + 0.05);
+        });
     }
 
     var SIGNALTOENE = {
-        klangschale: true, almglocke: true, marimba: true, vogel: true,
-        gong: true, wecker: true, melodie: true, stumm: true
+        alarm: true, 'alte-hupe': true, glockenturm: true, stumm: true
     };
 
     function signalEinmalSpielen(name) {
@@ -776,47 +769,29 @@
         var t = ctx.currentTime + 0.05;
         var i;
 
-        if (name === 'almglocke') {
-            glocke(ctx, ausgang, 880, t, 1.6, 0.30);
-            glocke(ctx, ausgang, 1046.5, t + 0.55, 1.6, 0.26);
-            glocke(ctx, ausgang, 880, t + 1.1, 2.0, 0.30);
-            return 3000;
+        if (name === 'alte-hupe') {
+            // Zweimal hupen wie ein altes Auto: kurz, dann lang
+            hupeTon(ctx, ausgang, t, 0.34, 440, 349.23, 0.30);
+            hupeTon(ctx, ausgang, t + 0.52, 0.85, 466.16, 329.63, 0.34);
+            return 2100;
         }
-        if (name === 'marimba') {
-            [659.25, 783.99, 880, 1046.5, 880, 783.99].forEach(function (f, nr) {
-                marimbaTon(ctx, ausgang, f, t + nr * 0.28, 0.42);
-            });
-            return 2700;
+        if (name === 'glockenturm') {
+            // Vier Glockenschläge wie vom Kirchturm, dann ein tiefer Schluss
+            glocke(ctx, ausgang, 329.63, t, 2.4, 0.42);
+            glocke(ctx, ausgang, 415.30, t + 0.7, 2.4, 0.38);
+            glocke(ctx, ausgang, 369.99, t + 1.4, 2.4, 0.40);
+            glocke(ctx, ausgang, 246.94, t + 2.1, 2.8, 0.46);
+            glocke(ctx, ausgang, 164.81, t + 3.0, 3.4, 0.50);
+            return 5200;
         }
-        if (name === 'vogel') {
-            for (i = 0; i < 3; i++) {
-                zwitschern(ctx, ausgang, t + i * 0.55, 2400 + i * 250);
-                zwitschern(ctx, ausgang, t + i * 0.55 + 0.24, 2900 - i * 180);
-            }
-            return 2400;
+        // Alarm als Standard: deutliche Wecker-Töne in zwei Gruppen
+        for (i = 0; i < 8; i++) {
+            var beginn = t + Math.floor(i / 4) * 1.35 + (i % 4) * 0.27;
+            teilton(ctx, ausgang, 1046.5, beginn, 0.20, 0.36, 0.006);
+            teilton(ctx, ausgang, 2093, beginn, 0.14, 0.12, 0.005);
+            teilton(ctx, ausgang, 523.25, beginn, 0.20, 0.10, 0.006);
         }
-        if (name === 'gong') {
-            glocke(ctx, ausgang, 98, t, 4.2, 0.65);
-            glocke(ctx, ausgang, 147, t + 0.06, 3.6, 0.30);
-            return 4400;
-        }
-        if (name === 'wecker') {
-            for (i = 0; i < 9; i++) {
-                glocke(ctx, ausgang, i % 2 ? 1567.98 : 1318.51, t + i * 0.17, 0.5, 0.20);
-            }
-            return 2200;
-        }
-        if (name === 'melodie') {
-            [523.25, 659.25, 783.99, 659.25, 880, 783.99].forEach(function (f, nr) {
-                teilton(ctx, ausgang, f, t + nr * 0.34, 1.1, 0.34, 0.015);
-                teilton(ctx, ausgang, f * 2, t + nr * 0.34, 0.45, 0.07, 0.01);
-            });
-            return 3200;
-        }
-        // Klangschale als ruhiger Standard
-        glocke(ctx, ausgang, 196, t, 3.8, 0.55);
-        glocke(ctx, ausgang, 294, t + 1.25, 3.2, 0.34);
-        return 4600;
+        return 3200;
     }
 
     signalLautstaerke.addEventListener('input', function () {
@@ -881,7 +856,7 @@
         if (gespeicherterTon && SIGNALTOENE[gespeicherterTon]) {
             signalAuswahl.value = gespeicherterTon;
         }
-    } catch (fehler) { /* dann bleibt die Klangschale */ }
+    } catch (fehler) { /* dann bleibt der Alarm */ }
 
     function fertig() {
         stoppen();
