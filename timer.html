@@ -1363,21 +1363,6 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
                 musikUebernehmen();
                 favoritenZeigen();
 
-    document.getElementById('favoriten-alle').addEventListener('click', function () {
-        var ids = favoritenLaden().slice().reverse()
-            .map(function (eintrag) { return videoIdAusLink(eintrag.link); })
-            .filter(function (id) { return !!id; });
-        if (!ids.length) {
-            musikHinweis.textContent =
-                'In deiner Liste ist noch kein einzelner Titel. Füge zuerst ' +
-                'einen Musik-Link hinzu.';
-            return;
-        }
-        musikAn.checked = true;
-        musikHinweis.textContent = 'Deine Playlist mit ' + ids.length +
-            ' Titeln wird geladen und läuft der Reihe nach.';
-        spielerErstellen(ids[0], null, ids);
-    });
             });
             var loeschen = document.createElement('button');
             loeschen.type = 'button';
@@ -1417,6 +1402,22 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
     });
 
     favoritenZeigen();
+
+    document.getElementById('favoriten-alle').addEventListener('click', function () {
+        var ids = favoritenLaden().slice().reverse()
+            .map(function (eintrag) { return videoIdAusLink(eintrag.link); })
+            .filter(function (id) { return !!id; });
+        if (!ids.length) {
+            musikHinweis.textContent =
+                'In deiner Liste ist noch kein einzelner Titel. Füge zuerst ' +
+                'einen Musik-Link hinzu.';
+            return;
+        }
+        musikAn.checked = true;
+        musikHinweis.textContent = 'Deine Playlist mit ' + ids.length +
+            ' Titeln wird geladen und läuft der Reihe nach.';
+        spielerErstellen(ids[0], null, ids);
+    });
 
 
     musikAn.addEventListener('change', function () {
