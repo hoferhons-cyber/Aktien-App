@@ -1210,7 +1210,7 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
                         spielerBereit = true;
                         ereignis.target.setVolume(parseInt(lautstaerke.value, 10));
                         if (videoListe && videoListe.length && ereignis.target.cuePlaylist) {
-                            try { ereignis.target.cuePlaylist(videoListe); } catch (fehler) {}
+                            try { ereignis.target.cuePlaylist({ playlist: videoListe, index: 0 }); } catch (fehler) {}
                         } else if (aktuellePlaylistId && ereignis.target.cuePlaylist) {
                             try {
                                 ereignis.target.cuePlaylist({
