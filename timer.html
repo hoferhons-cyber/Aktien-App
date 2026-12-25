@@ -512,6 +512,18 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
 .schalter input:checked + .spur{background:#34c759}
 .spieler-rahmen{border:1px solid var(--line);border-radius:20px}
 .lautstaerke input[type="range"]{accent-color:var(--blue)}
+.musik-knoepfe{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.musik-name{width:100%;margin-top:12px;padding:13px 16px;background:var(--card2);
+border:1px solid var(--line);border-radius:16px;color:var(--text);font-size:1rem}
+.favoriten{margin-top:22px;text-align:left}
+.favoriten h3{font-size:1.25rem;font-weight:800;margin:0 0 10px}
+.favorit-zeile{display:flex;gap:10px;align-items:center;margin:8px 0}
+.favorit-zeile .favorit-spielen{flex:1;text-align:left;background:var(--card2);
+border:1px solid var(--line);border-radius:16px;padding:13px 16px;color:var(--text);
+font-size:1rem;font-weight:600;cursor:pointer}
+.favorit-zeile .favorit-spielen.aktiv{border-color:var(--blue);color:var(--blue)}
+.favorit-zeile .favorit-loeschen{background:transparent;border:1px solid var(--line);
+border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;font-size:1rem}
 </style>
 </head>
 
@@ -611,11 +623,27 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
             <button class="neben-knopf" id="musik-uebernehmen" type="button">Musik übernehmen</button>
         </div>
 
+        <div class="musik-knoepfe">
+            <button class="knopf" id="musik-einfuegen" type="button">📋 Musik-Link einfügen</button>
+            <button class="neben-knopf" id="favorit-hinzufuegen" type="button">⭐ Zu meiner Liste hinzufügen</button>
+        </div>
+        <input class="musik-name" id="musik-name" type="text"
+               placeholder="Name für deine Liste, z. B. Trainingsmusik (optional)"
+               aria-label="Name für deine Musik-Liste">
+
         <p class="hinweis" id="musik-hinweis">
-            Füge den Link zu einem Musikvideo von YouTube ein. Die Musik startet dann
-            zusammen mit dem Timer, pausiert mit ihm und stoppt am Ende.
-            Dein Link wird auf diesem Gerät gespeichert.
+            So geht es: In der YouTube-App beim Musikvideo auf „Teilen“ tippen,
+            „Link kopieren“ wählen, dann hier auf „Musik-Link einfügen“ tippen.
+            Auch ein Link zu einer ganzen YouTube-Playlist geht.
+            Die Musik startet zusammen mit dem Timer, pausiert mit ihm und stoppt am Ende.
         </p>
+
+        <div class="favoriten" id="favoriten-bereich" hidden>
+            <h3>🎵 Meine Musik-Liste</h3>
+            <div id="favoriten-liste"></div>
+            <p class="hinweis">Tippe auf einen Namen, um diese Musik zu laden.
+            Deine Liste liegt nur auf diesem Gerät – jeder hat seine eigene.</p>
+        </div>
 
         <div class="spieler-rahmen" id="spieler-rahmen">
             <div id="spieler"></div>
@@ -1123,8 +1151,18 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
         return treffer ? treffer[1] : null;
     }
 
-    function spielerErstellen(videoId) {
+    function playlistIdAusLink(text) {
+        var treffer = (text || '').match(/[?&]list=([A-Za-z0-9_-]+)/);
+        return treffer ? treffer[1] : null;
+    }
+
+    var aktuellePlaylistId = null;
+    var aktuellerMusikTitel = '';
+
+    function spielerErstellen(videoId, playlistId) {
         aktuelleVideoId = videoId;
+        aktuellePlaylistId = playlistId || null;
+        aktuellerMusikTitel = '';
         spielerBereit = false;
         spielerRahmen.classList.add('sichtbar');
         lautstaerkeBereich.classList.add('sichtbar');
@@ -1136,13 +1174,26 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
             ziel.id = 'spieler';
             spielerRahmen.innerHTML = '';
             spielerRahmen.appendChild(ziel);
-            spieler = new YT.Player('spieler', {
-                videoId: videoId,
+            var spielerOptionen = {
                 playerVars: { rel: 0, playsinline: 1 },
+                events: {} };
+            if (aktuellePlaylistId) {
+                spielerOptionen.playerVars.listType = 'playlist';
+                spielerOptionen.playerVars.list = aktuellePlaylistId;
+            } else {
+                spielerOptionen.videoId = videoId;
+            }
+            spieler = new YT.Player('spieler', {
+                videoId: spielerOptionen.videoId,
+                playerVars: spielerOptionen.playerVars,
                 events: {
                     onReady: function (ereignis) {
                         spielerBereit = true;
                         ereignis.target.setVolume(parseInt(lautstaerke.value, 10));
+                        try {
+                            var daten = ereignis.target.getVideoData();
+                            if (daten && daten.title) { aktuellerMusikTitel = daten.title; }
+                        } catch (fehler) {}
                         musikHinweis.textContent =
                             'Musik ist bereit. Sie startet zusammen mit dem Timer, ' +
                             'wenn der Schalter oben eingeschaltet ist.';
@@ -1173,7 +1224,8 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
 
     function musikUebernehmen() {
         var videoId = videoIdAusLink(musikLink.value);
-        if (!videoId) {
+        var playlistId = playlistIdAusLink(musikLink.value);
+        if (!videoId && !playlistId) {
             musikHinweis.textContent =
                 'Das sieht noch nicht nach einem YouTube-Link aus. ' +
                 'Öffne das Musikvideo auf YouTube, tippe auf „Teilen“ und füge den Link hier ein.';
@@ -1184,13 +1236,114 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
             localStorage.setItem('hansilaris-musik-an', musikAn.checked ? '1' : '0');
         } catch (fehler) { /* Speichern geht nicht überall */ }
         musikHinweis.textContent = 'Musik wird geladen …';
-        spielerErstellen(videoId);
+        spielerErstellen(videoId, playlistId);
     }
 
     document.getElementById('musik-uebernehmen').addEventListener('click', musikUebernehmen);
     musikLink.addEventListener('keydown', function (ereignis) {
         if (ereignis.key === 'Enter') { musikUebernehmen(); }
     });
+
+    // Knopf: Link aus der Zwischenablage holen
+    document.getElementById('musik-einfuegen').addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+            navigator.clipboard.readText().then(function (text) {
+                if (text && (videoIdAusLink(text) || playlistIdAusLink(text))) {
+                    musikLink.value = text.trim();
+                    musikAn.checked = true;
+                    musikUebernehmen();
+                } else {
+                    musikHinweis.textContent =
+                        'In der Zwischenablage war kein YouTube-Link. Kopiere zuerst ' +
+                        'in der YouTube-App den Link (Teilen, dann Link kopieren) ' +
+                        'und tippe dann noch einmal hier.';
+                }
+            }).catch(function () {
+                musikHinweis.textContent =
+                    'Das Einfügen hat das Gerät nicht erlaubt. Tippe lange in das ' +
+                    'Link-Feld oben und wähle Einfügen, dann Musik übernehmen.';
+                musikLink.focus();
+            });
+        } else {
+            musikHinweis.textContent =
+                'Tippe lange in das Link-Feld oben und wähle Einfügen, dann Musik übernehmen.';
+            musikLink.focus();
+        }
+    });
+
+    // Eigene Musik-Liste (Favoriten), nur auf diesem Gerät gespeichert
+    var favoritenBereich = document.getElementById('favoriten-bereich');
+    var favoritenListe = document.getElementById('favoriten-liste');
+    var musikName = document.getElementById('musik-name');
+
+    function favoritenLaden() {
+        try {
+            var liste = JSON.parse(localStorage.getItem('hansilaris-musik-liste'));
+            return Array.isArray(liste) ? liste : [];
+        } catch (fehler) { return []; }
+    }
+
+    function favoritenSpeichern(liste) {
+        try { localStorage.setItem('hansilaris-musik-liste', JSON.stringify(liste)); } catch (fehler) {}
+    }
+
+    function favoritenZeigen() {
+        var liste = favoritenLaden();
+        favoritenBereich.hidden = liste.length === 0;
+        favoritenListe.innerHTML = '';
+        liste.forEach(function (eintrag, nummer) {
+            var zeile = document.createElement('div');
+            zeile.className = 'favorit-zeile';
+            var spielen = document.createElement('button');
+            spielen.type = 'button';
+            spielen.className = 'favorit-spielen' +
+                (eintrag.link === musikLink.value.trim() ? ' aktiv' : '');
+            spielen.textContent = '▶ ' + eintrag.name;
+            spielen.setAttribute('aria-label', 'Musik laden: ' + eintrag.name);
+            spielen.addEventListener('click', function () {
+                musikLink.value = eintrag.link;
+                musikName.value = eintrag.name;
+                musikAn.checked = true;
+                musikUebernehmen();
+                favoritenZeigen();
+            });
+            var loeschen = document.createElement('button');
+            loeschen.type = 'button';
+            loeschen.className = 'favorit-loeschen';
+            loeschen.textContent = '✕';
+            loeschen.setAttribute('aria-label', 'Aus der Liste entfernen: ' + eintrag.name);
+            loeschen.addEventListener('click', function () {
+                var neueListe = favoritenLaden();
+                neueListe.splice(nummer, 1);
+                favoritenSpeichern(neueListe);
+                favoritenZeigen();
+                musikHinweis.textContent = '„' + eintrag.name + '“ wurde aus deiner Liste entfernt.';
+            });
+            zeile.appendChild(spielen);
+            zeile.appendChild(loeschen);
+            favoritenListe.appendChild(zeile);
+        });
+    }
+
+    document.getElementById('favorit-hinzufuegen').addEventListener('click', function () {
+        var link = musikLink.value.trim();
+        if (!videoIdAusLink(link) && !playlistIdAusLink(link)) {
+            musikHinweis.textContent =
+                'Füge zuerst einen YouTube-Link ein und übernimm die Musik, ' +
+                'dann kannst du sie zu deiner Liste hinzufügen.';
+            return;
+        }
+        var name = musikName.value.trim() || aktuellerMusikTitel ||
+            (playlistIdAusLink(link) ? 'Meine Playlist' : 'Mein Musikvideo');
+        var liste = favoritenLaden().filter(function (eintrag) { return eintrag.link !== link; });
+        liste.unshift({ name: name, link: link });
+        favoritenSpeichern(liste.slice(0, 30));
+        favoritenZeigen();
+        musikHinweis.textContent = '„' + name + '“ ist jetzt in deiner Musik-Liste. ' +
+            'Beim nächsten Mal genügt ein Tipp auf den Namen.';
+    });
+
+    favoritenZeigen();
 
     musikAn.addEventListener('change', function () {
         try {
@@ -1240,7 +1393,10 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
         if (gespeicherterLink) {
             musikLink.value = gespeicherterLink;
             var gespeicherteId = videoIdAusLink(gespeicherterLink);
-            if (gespeicherteId) { spielerErstellen(gespeicherteId); }
+            var gespeichertePlaylist = playlistIdAusLink(gespeicherterLink);
+            if (gespeicherteId || gespeichertePlaylist) {
+                spielerErstellen(gespeicherteId, gespeichertePlaylist);
+            }
         }
     } catch (fehler) { /* dann eben ohne gespeicherte Musik */ }
 </script>
