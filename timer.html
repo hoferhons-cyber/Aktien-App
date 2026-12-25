@@ -645,6 +645,13 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
         </p>
 
 
+        <div class="favoriten" id="playlist-bereich" hidden>
+            <h3>🎧 Deine Playlist</h3>
+            <div id="playlist-liste"></div>
+            <p class="hinweis">Tippe auf einen Titel, um genau dieses Lied zu laden.
+            Oder tippe auf „Ganze Playlist“, dann laufen alle Titel der Reihe nach.</p>
+        </div>
+
         <div class="favoriten" id="favoriten-bereich" hidden>
             <h3>🎵 Meine Musik-Liste</h3>
             <div id="favoriten-liste"></div>
@@ -1407,6 +1414,57 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
         musikAn.checked = true;
         musikUebernehmen();
     }
+
+    // Titel-Liste aus der Adresse zeigen (persönlicher Link, nichts eingebaut)
+    try {
+        var titelAusAdresse = new URLSearchParams(window.location.search).getAll('titel');
+        if (titelAusAdresse.length) {
+            var playlistBereich = document.getElementById('playlist-bereich');
+            var playlistListe = document.getElementById('playlist-liste');
+            playlistBereich.hidden = false;
+            if (musikAusAdresse && playlistIdAusLink(musikAusAdresse)) {
+                var ganzeZeile = document.createElement('div');
+                ganzeZeile.className = 'favorit-zeile';
+                var ganze = document.createElement('button');
+                ganze.type = 'button';
+                ganze.className = 'favorit-spielen aktiv';
+                ganze.textContent = '▶ Ganze Playlist abspielen (' + titelAusAdresse.length + ' Titel)';
+                ganze.setAttribute('aria-label', 'Ganze Playlist abspielen');
+                ganze.addEventListener('click', function () {
+                    musikLink.value = musikAusAdresse;
+                    musikAn.checked = true;
+                    musikUebernehmen();
+                });
+                ganzeZeile.appendChild(ganze);
+                playlistListe.appendChild(ganzeZeile);
+            }
+            titelAusAdresse.forEach(function (eintrag, nummer) {
+                var teile = eintrag.split('~');
+                var videoId = teile[0];
+                var name = teile[1] || ('Titel ' + (nummer + 1));
+                var dauer = teile[2] || '';
+                if (!/^[A-Za-z0-9_-]{6,}$/.test(videoId)) { return; }
+                var zeile = document.createElement('div');
+                zeile.className = 'favorit-zeile';
+                var knopf = document.createElement('button');
+                knopf.type = 'button';
+                knopf.className = 'favorit-spielen';
+                knopf.textContent = '▶ ' + (nummer + 1) + '. ' + name + (dauer ? ' · ' + dauer : '');
+                knopf.setAttribute('aria-label', 'Titel laden: ' + name);
+                knopf.addEventListener('click', function () {
+                    musikLink.value = 'https://www.youtube.com/watch?v=' + videoId;
+                    musikName.value = name;
+                    musikAn.checked = true;
+                    musikUebernehmen();
+                    var alle = playlistListe.querySelectorAll('.favorit-spielen');
+                    alle.forEach(function (k) { k.classList.remove('aktiv'); });
+                    knopf.classList.add('aktiv');
+                });
+                zeile.appendChild(knopf);
+                playlistListe.appendChild(zeile);
+            });
+        }
+    } catch (fehler) {}
 
     // Gespeicherte Musik vom letzten Mal wieder laden
     try {
