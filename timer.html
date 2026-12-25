@@ -1255,6 +1255,7 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
         } catch (fehler) { /* Speichern geht nicht überall */ }
         musikHinweis.textContent = 'Musik wird geladen …';
         spielerErstellen(videoId, playlistId);
+        if (playlistId) { playlistAusSpeicherZeigen(playlistId, musikLink.value.trim()); }
     }
 
     document.getElementById('musik-uebernehmen').addEventListener('click', musikUebernehmen);
@@ -1415,54 +1416,77 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
         musikUebernehmen();
     }
 
-    // Titel-Liste aus der Adresse zeigen (persönlicher Link, nichts eingebaut)
+    // Titel-Liste einer Playlist zeigen (aus der Adresse oder vom Gerät)
+    function playlistZeigen(titelListe, playlistLink) {
+        var playlistBereich = document.getElementById('playlist-bereich');
+        var playlistListe = document.getElementById('playlist-liste');
+        if (!titelListe || !titelListe.length) { playlistBereich.hidden = true; return; }
+        playlistBereich.hidden = false;
+        playlistListe.innerHTML = '';
+        if (playlistLink) {
+            var ganzeZeile = document.createElement('div');
+            ganzeZeile.className = 'favorit-zeile';
+            var ganze = document.createElement('button');
+            ganze.type = 'button';
+            ganze.className = 'favorit-spielen aktiv';
+            ganze.textContent = '▶ Ganze Playlist abspielen (' + titelListe.length + ' Titel)';
+            ganze.setAttribute('aria-label', 'Ganze Playlist abspielen');
+            ganze.addEventListener('click', function () {
+                musikLink.value = playlistLink;
+                musikAn.checked = true;
+                musikUebernehmen();
+            });
+            ganzeZeile.appendChild(ganze);
+            playlistListe.appendChild(ganzeZeile);
+        }
+        titelListe.forEach(function (eintrag, nummer) {
+            var teile = String(eintrag).split('~');
+            var videoId = teile[0];
+            var name = teile[1] || ('Titel ' + (nummer + 1));
+            var dauer = teile[2] || '';
+            if (!/^[A-Za-z0-9_-]{6,}$/.test(videoId)) { return; }
+            var zeile = document.createElement('div');
+            zeile.className = 'favorit-zeile';
+            var knopf = document.createElement('button');
+            knopf.type = 'button';
+            knopf.className = 'favorit-spielen';
+            knopf.textContent = '▶ ' + (nummer + 1) + '. ' + name + (dauer ? ' · ' + dauer : '');
+            knopf.setAttribute('aria-label', 'Titel laden: ' + name);
+            knopf.addEventListener('click', function () {
+                musikLink.value = 'https://www.youtube.com/watch?v=' + videoId;
+                musikName.value = name;
+                musikAn.checked = true;
+                musikUebernehmen();
+                var alle = playlistListe.querySelectorAll('.favorit-spielen');
+                alle.forEach(function (k) { k.classList.remove('aktiv'); });
+                knopf.classList.add('aktiv');
+            });
+            zeile.appendChild(knopf);
+            playlistListe.appendChild(zeile);
+        });
+    }
+
+    function playlistAusSpeicherZeigen(playlistId, playlistLink) {
+        try {
+            var gespeichert = JSON.parse(localStorage.getItem('hansilaris-playlist-titel'));
+            if (gespeichert && gespeichert.playlistId === playlistId && gespeichert.titel) {
+                playlistZeigen(gespeichert.titel, playlistLink);
+            }
+        } catch (fehler) {}
+    }
+
+    // Titel-Liste aus der Adresse übernehmen und auf dem Gerät merken,
+    // damit sie auch auf der allgemeinen Seite erscheint (nichts eingebaut)
     try {
         var titelAusAdresse = new URLSearchParams(window.location.search).getAll('titel');
         if (titelAusAdresse.length) {
-            var playlistBereich = document.getElementById('playlist-bereich');
-            var playlistListe = document.getElementById('playlist-liste');
-            playlistBereich.hidden = false;
-            if (musikAusAdresse && playlistIdAusLink(musikAusAdresse)) {
-                var ganzeZeile = document.createElement('div');
-                ganzeZeile.className = 'favorit-zeile';
-                var ganze = document.createElement('button');
-                ganze.type = 'button';
-                ganze.className = 'favorit-spielen aktiv';
-                ganze.textContent = '▶ Ganze Playlist abspielen (' + titelAusAdresse.length + ' Titel)';
-                ganze.setAttribute('aria-label', 'Ganze Playlist abspielen');
-                ganze.addEventListener('click', function () {
-                    musikLink.value = musikAusAdresse;
-                    musikAn.checked = true;
-                    musikUebernehmen();
-                });
-                ganzeZeile.appendChild(ganze);
-                playlistListe.appendChild(ganzeZeile);
+            playlistZeigen(titelAusAdresse, musikAusAdresse);
+            var adressPlaylistId = musikAusAdresse ? playlistIdAusLink(musikAusAdresse) : null;
+            if (adressPlaylistId) {
+                localStorage.setItem('hansilaris-playlist-titel', JSON.stringify({
+                    playlistId: adressPlaylistId, titel: titelAusAdresse
+                }));
             }
-            titelAusAdresse.forEach(function (eintrag, nummer) {
-                var teile = eintrag.split('~');
-                var videoId = teile[0];
-                var name = teile[1] || ('Titel ' + (nummer + 1));
-                var dauer = teile[2] || '';
-                if (!/^[A-Za-z0-9_-]{6,}$/.test(videoId)) { return; }
-                var zeile = document.createElement('div');
-                zeile.className = 'favorit-zeile';
-                var knopf = document.createElement('button');
-                knopf.type = 'button';
-                knopf.className = 'favorit-spielen';
-                knopf.textContent = '▶ ' + (nummer + 1) + '. ' + name + (dauer ? ' · ' + dauer : '');
-                knopf.setAttribute('aria-label', 'Titel laden: ' + name);
-                knopf.addEventListener('click', function () {
-                    musikLink.value = 'https://www.youtube.com/watch?v=' + videoId;
-                    musikName.value = name;
-                    musikAn.checked = true;
-                    musikUebernehmen();
-                    var alle = playlistListe.querySelectorAll('.favorit-spielen');
-                    alle.forEach(function (k) { k.classList.remove('aktiv'); });
-                    knopf.classList.add('aktiv');
-                });
-                zeile.appendChild(knopf);
-                playlistListe.appendChild(zeile);
-            });
         }
     } catch (fehler) {}
 
