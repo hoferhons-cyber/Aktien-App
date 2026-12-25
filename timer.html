@@ -565,6 +565,13 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
             <button class="neben-knopf" id="reset-knopf" type="button">Zurücksetzen</button>
         </div>
 
+        <p class="hinweis" style="text-align:center;">
+            <strong>Wichtig:</strong> Lass diese Timer-Seite offen, damit du den
+            Signalton hörst. Gehst du auf eine andere Seite, merkt sich der Timer
+            die Endzeit und läuft beim Zurückkommen richtig weiter – den Ton
+            hörst du dann aber erst, wenn du wieder hier bist.
+        </p>
+
         <div class="signal-auswahl">
             <label for="signalton">🔔 Signalton am Ende:</label>
             <select id="signalton">
@@ -626,7 +633,8 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
     </section>
 
     <div class="unten">
-        <a class="neben-knopf" href="index.html">← Zur Startseite</a>
+        <a class="neben-knopf" href="index.html">← Zurück zur Startseite</a>
+        <a class="neben-knopf" href="timer.html" target="_blank" rel="noopener">Timer in eigenem Fenster öffnen</a>
         <button class="neben-knopf" type="button" onclick="location.reload()">↻ Seite neu laden</button>
     </div>
 </main>
@@ -677,12 +685,30 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
         ring.style.strokeDashoffset = RING_UMFANG * (1 - anteil);
     }
 
+    // Endzeit merken, damit der Timer nach einem Seitenwechsel weiterläuft
+    function timerMerken() {
+        try {
+            if (laeuft && endZeitpunkt) {
+                localStorage.setItem('hansilaris-timer', JSON.stringify({
+                    gesamt: gesamtSekunden, ende: endZeitpunkt
+                }));
+            } else if (gesamtSekunden > 0 && restSekunden > 0) {
+                localStorage.setItem('hansilaris-timer', JSON.stringify({
+                    gesamt: gesamtSekunden, rest: restSekunden
+                }));
+            } else {
+                localStorage.removeItem('hansilaris-timer');
+            }
+        } catch (fehler) {}
+    }
+
     function zeitWaehlen(minuten) {
         signalStoppen();
         stoppen();
         gesamtSekunden = minuten * 60;
         restSekunden = gesamtSekunden;
         statusText.textContent = minuten + ' Minuten bereit. Drücke Start.';
+        timerMerken();
         startKnopf.textContent = '▶ Start';
         zeichnen();
     }
@@ -920,6 +946,10 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
 
     function fertig() {
         stoppen();
+        try { localStorage.removeItem('hansilaris-timer'); } catch (fehler) {}
+        if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+            try { new Notification('Hansilaris Timer', { body: 'Die Zeit ist abgelaufen.' }); } catch (fehler) {}
+        }
         restSekunden = 0;
         zeichnen();
         statusText.textContent = 'Zeit abgelaufen. Gut gemacht!';
@@ -953,6 +983,10 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
         ticken();
         statusText.textContent = 'Timer läuft, fertig um ' + uhrzeitText(endZeitpunkt) + ' Uhr.';
         startKnopf.textContent = '❚❚ Pause';
+        timerMerken();
+        if ('Notification' in window && Notification.permission === 'default') {
+            try { Notification.requestPermission(); } catch (fehler) {}
+        }
         bildschirmAnlassen();
         tonVorbereiten();
         musikStarten();
@@ -963,6 +997,7 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
         stoppen();
         zeichnen();
         statusText.textContent = 'Pause. Noch ' + formatZeit(restSekunden) + ' übrig.';
+        timerMerken();
         startKnopf.textContent = '▶ Weiter';
         musikPausieren();
     }
@@ -991,6 +1026,7 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
         } else {
             statusText.textContent = 'Noch ' + formatZeit(restSekunden) + ' übrig.';
         }
+        timerMerken();
         zeichnen();
     });
 
@@ -1004,6 +1040,7 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
         });
         document.getElementById('eigene-minuten').value = '';
         statusText.textContent = 'Wähle eine Zeit und drücke Start.';
+        timerMerken();
         startKnopf.textContent = '▶ Start';
         zeichnen();
         musikPausieren();
@@ -1018,7 +1055,53 @@ background:var(--card2);border:1px solid var(--line);border-radius:16px;color:va
         }
     });
 
-    zeichnen();
+    // Beim Verlassen der Seite warnen, solange der Timer läuft
+    window.addEventListener('beforeunload', function (ereignis) {
+        if (laeuft) {
+            ereignis.preventDefault();
+            ereignis.returnValue = '';
+        }
+    });
+
+    // Gemerkten Timer wieder aufnehmen (nach Seitenwechsel oder Neuladen)
+    (function timerWiederAufnehmen() {
+        var gemerkt = null;
+        try { gemerkt = JSON.parse(localStorage.getItem('hansilaris-timer')); } catch (fehler) {}
+        if (!gemerkt || !gemerkt.gesamt) { zeichnen(); return; }
+        gesamtSekunden = gemerkt.gesamt;
+        if (gemerkt.ende) {
+            endZeitpunkt = gemerkt.ende;
+            restSekunden = (endZeitpunkt - Date.now()) / 1000;
+            if (restSekunden > 0) {
+                laeuft = true;
+                clearInterval(takt);
+                takt = setInterval(ticken, 200);
+                startKnopf.textContent = '❚❚ Pause';
+                statusText.textContent = 'Timer läuft weiter, fertig um ' +
+                    uhrzeitText(endZeitpunkt) + ' Uhr. Lass diese Seite offen, damit du den Ton hörst.';
+                bildschirmAnlassen();
+                document.addEventListener('pointerdown', function tonFreischalten() {
+                    tonVorbereiten();
+                    document.removeEventListener('pointerdown', tonFreischalten);
+                });
+                zeichnen();
+            } else {
+                restSekunden = 0;
+                zeichnen();
+                statusText.textContent = 'Die Zeit ist abgelaufen, während du auf einer anderen Seite warst.';
+                startKnopf.textContent = '▶ Start';
+                try { localStorage.removeItem('hansilaris-timer'); } catch (fehler) {}
+                signalStarten();
+            }
+        } else if (gemerkt.rest) {
+            restSekunden = gemerkt.rest;
+            statusText.textContent = 'Pause. Noch ' + formatZeit(restSekunden) + ' übrig.';
+            startKnopf.textContent = '▶ Weiter';
+            zeichnen();
+        } else {
+            zeichnen();
+        }
+    })();
 
     // ---------- Musik von YouTube ----------
     var musikAn = document.getElementById('musik-an');
