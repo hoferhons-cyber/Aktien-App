@@ -1397,12 +1397,23 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
         }
     }
 
+    // Musik-Link aus der Adresse übernehmen (persönlicher Link, nichts eingebaut)
+    var musikAusAdresse = null;
+    try {
+        musikAusAdresse = new URLSearchParams(window.location.search).get('musik');
+    } catch (fehler) {}
+    if (musikAusAdresse && (videoIdAusLink(musikAusAdresse) || playlistIdAusLink(musikAusAdresse))) {
+        musikLink.value = musikAusAdresse;
+        musikAn.checked = true;
+        musikUebernehmen();
+    }
+
     // Gespeicherte Musik vom letzten Mal wieder laden
     try {
         var gespeicherterLink = localStorage.getItem('hansilaris-musik-link');
         var gespeichertAn = localStorage.getItem('hansilaris-musik-an');
         if (gespeichertAn === '1') { musikAn.checked = true; }
-        if (gespeicherterLink) {
+        if (gespeicherterLink && !musikAusAdresse) {
             musikLink.value = gespeicherterLink;
             var gespeicherteId = videoIdAusLink(gespeicherterLink);
             var gespeichertePlaylist = playlistIdAusLink(gespeicherterLink);
