@@ -335,7 +335,8 @@ footer{background:transparent;color:var(--muted);font-weight:400}
 box-shadow:var(--shadow);transition:transform .2s ease}
 .video-karte:hover{transform:translateY(-4px)}
 .vorschau{background:#000}
-.vorschau::after{background:linear-gradient(rgba(0,0,0,.02),rgba(0,0,0,.28))}
+.vorschau img{position:relative;z-index:0}
+.vorschau::after{background:linear-gradient(rgba(0,0,0,.02),rgba(0,0,0,.28));pointer-events:none}
 .abspiel-knopf{background:rgba(255,255,255,.92);border:0;box-shadow:0 10px 24px rgba(0,0,0,.35)}
 .abspiel-knopf::before{border-color:transparent transparent transparent #1d1d1f}
 .dauer{background:rgba(0,0,0,.72);color:#fff;font-weight:600}
@@ -366,7 +367,7 @@ box-shadow:var(--shadow);transition:transform .2s ease}
         <section class="video-karte">
             <button class="vorschau" type="button" data-video="BkNITo01IIQ"
                     aria-label="Video abspielen: Klettersteig Gerlossteinwand">
-                <img src="https://i.ytimg.com/vi/BkNITo01IIQ/hqdefault.jpg" alt="" loading="lazy">
+                <img src="https://i.ytimg.com/vi/BkNITo01IIQ/hqdefault.jpg" alt="">
                 <span class="abspiel-knopf" aria-hidden="true"></span>
                 <span class="dauer">3:15</span>
             </button>
@@ -379,7 +380,7 @@ box-shadow:var(--shadow);transition:transform .2s ease}
         <section class="video-karte">
             <button class="vorschau" type="button" data-video="oB0YiZeW0N0"
                     aria-label="Video abspielen: Huterlaner Klettersteig Zimmereben">
-                <img src="https://i.ytimg.com/vi/oB0YiZeW0N0/hqdefault.jpg" alt="" loading="lazy">
+                <img src="https://i.ytimg.com/vi/oB0YiZeW0N0/hqdefault.jpg" alt="">
                 <span class="abspiel-knopf" aria-hidden="true"></span>
                 <span class="dauer">5:00</span>
             </button>
@@ -392,7 +393,7 @@ box-shadow:var(--shadow);transition:transform .2s ease}
         <section class="video-karte">
             <button class="vorschau" type="button" data-video="sQ1vm0tNpg4"
                     aria-label="Video abspielen: Klettersteig Ginzling Nasenwand">
-                <img src="https://i.ytimg.com/vi/sQ1vm0tNpg4/hqdefault.jpg" alt="" loading="lazy">
+                <img src="https://i.ytimg.com/vi/sQ1vm0tNpg4/hqdefault.jpg" alt="">
                 <span class="abspiel-knopf" aria-hidden="true"></span>
                 <span class="dauer">4:33</span>
             </button>
@@ -405,7 +406,7 @@ box-shadow:var(--shadow);transition:transform .2s ease}
         <section class="video-karte">
             <button class="vorschau" type="button" data-video="AFOwqGgqF8s"
                     aria-label="Video abspielen: Klettersteig Gerlossteinwand Zillertal">
-                <img src="https://i.ytimg.com/vi/AFOwqGgqF8s/hqdefault.jpg" alt="" loading="lazy">
+                <img src="https://i.ytimg.com/vi/AFOwqGgqF8s/hqdefault.jpg" alt="">
                 <span class="abspiel-knopf" aria-hidden="true"></span>
                 <span class="dauer">3:04</span>
             </button>
@@ -418,7 +419,7 @@ box-shadow:var(--shadow);transition:transform .2s ease}
         <section class="video-karte">
             <button class="vorschau" type="button" data-video="_w7RzLDul3s"
                     aria-label="Video abspielen: Klettern Huterlaner Zimmereben">
-                <img src="https://i.ytimg.com/vi/_w7RzLDul3s/hqdefault.jpg" alt="" loading="lazy">
+                <img src="https://i.ytimg.com/vi/_w7RzLDul3s/hqdefault.jpg" alt="">
                 <span class="abspiel-knopf" aria-hidden="true"></span>
                 <span class="dauer">3:37</span>
             </button>
