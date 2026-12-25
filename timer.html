@@ -644,20 +644,6 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
             Die Musik startet zusammen mit dem Timer, pausiert mit ihm und stoppt am Ende.
         </p>
 
-        <div class="fertige-listen">
-            <h3>🎧 Hannes' Playlists</h3>
-            <div class="listen-knoepfe">
-                <button type="button" class="fertige-liste" data-name="mix3" data-link="https://www.youtube.com/playlist?list=PLW6LQ5wQyGqG">▶ mix3</button>
-                <button type="button" class="fertige-liste" data-name="oldies rock" data-link="https://www.youtube.com/playlist?list=PLHh2L8tO9gKz">▶ oldies rock</button>
-                <button type="button" class="fertige-liste" data-name="cesky" data-link="https://www.youtube.com/playlist?list=PLiRzO5F7jB4f">▶ cesky</button>
-                <button type="button" class="fertige-liste" data-name="relax" data-link="https://www.youtube.com/playlist?list=PLcL1S5Xq8rOa">▶ relax</button>
-                <button type="button" class="fertige-liste" data-name="helena1" data-link="https://www.youtube.com/playlist?list=PL6qH1M8tKqQK">▶ helena1</button>
-                <button type="button" class="fertige-liste" data-name="Vergangenheit" data-link="https://www.youtube.com/playlist?list=PLsFyC1iF5k7X">▶ Vergangenheit</button>
-                <button type="button" class="fertige-liste" data-name="Hmmm" data-link="https://www.youtube.com/playlist?list=PLgF6U7H4uTqO">▶ Hmmm</button>
-            </div>
-            <p class="hinweis">Ein Tipp genügt – die Playlist wird geladen und
-            startet zusammen mit dem Timer.</p>
-        </div>
 
         <div class="favoriten" id="favoriten-bereich" hidden>
             <h3>🎵 Meine Musik-Liste</h3>
@@ -1370,15 +1356,6 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
 
     favoritenZeigen();
 
-    // Fertige Playlists von Hannes mit einem Tipp laden
-    document.querySelectorAll('.fertige-liste').forEach(function (knopf) {
-        knopf.addEventListener('click', function () {
-            musikLink.value = knopf.getAttribute('data-link');
-            musikName.value = knopf.getAttribute('data-name');
-            musikAn.checked = true;
-            musikUebernehmen();
-        });
-    });
 
     musikAn.addEventListener('change', function () {
         try {
