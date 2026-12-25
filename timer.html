@@ -608,6 +608,9 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
             Beim Auswählen hörst du den Ton kurz zur Probe. Am Ende läutet er,
             bis du ihn abstellst – nach 30 Sekunden geht er von selbst aus.
         </p>
+        <div class="musik-knoepfe">
+            <button class="neben-knopf" id="signal-test-knopf" type="button">🔔 Signalton testen</button>
+        </div>
         <button class="knopf" id="signal-stop-knopf" type="button">🔕 Signalton abstellen</button>
     </section>
 
@@ -808,7 +811,19 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
             var AudioKlasse = window.AudioContext || window.webkitAudioContext;
             if (!AudioKlasse) { return null; }
             if (!tonKontext) { tonKontext = new AudioKlasse(); }
-            if (tonKontext.state === 'suspended') { tonKontext.resume(); }
+            try {
+                if (navigator.audioSession) { navigator.audioSession.type = 'playback'; }
+            } catch (fehler) {}
+            if (tonKontext.state !== 'running') {
+                var versprechen = tonKontext.resume();
+                if (versprechen && versprechen.catch) { versprechen.catch(function () {}); }
+            }
+            // Stummer Mini-Ton schaltet den Ton auf iPhone/iPad frei
+            var puffer = tonKontext.createBuffer(1, 1, 22050);
+            var quelle = tonKontext.createBufferSource();
+            quelle.buffer = puffer;
+            quelle.connect(tonKontext.destination);
+            quelle.start(0);
             return tonKontext;
         } catch (fehler) {
             return null;
@@ -955,7 +970,14 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
     // Nach 30 Sekunden geht er von selbst aus.
     function signalStarten() {
         signalStoppen();
+        tonVorbereiten();
         var rundenLaenge = signalEinmalSpielen(signalAuswahl.value);
+        if (tonKontext && tonKontext.state !== 'running') {
+            setTimeout(function () {
+                tonVorbereiten();
+                signalEinmalSpielen(signalAuswahl.value);
+            }, 600);
+        }
         if (navigator.vibrate) {
             navigator.vibrate([300, 150, 300, 150, 600]);
         }
@@ -970,6 +992,14 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
             statusText.textContent = 'Zeit abgelaufen. Gut gemacht!';
         }, 30000);
     }
+
+    document.getElementById('signal-test-knopf').addEventListener('click', function () {
+        signalStoppen();
+        tonVorbereiten();
+        signalEinmalSpielen(signalAuswahl.value);
+        statusText.textContent = 'So klingt der Signalton. Hörst du nichts, ' +
+            'prüfe Stummschalter und Lautstärke am Gerät.';
+    });
 
     signalStopKnopf.addEventListener('click', function () {
         signalStoppen();
