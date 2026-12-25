@@ -1204,13 +1204,17 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
             } else {
                 spielerOptionen.videoId = videoId;
             }
-            spieler = new YT.Player('spieler', {
-                videoId: spielerOptionen.videoId,
-                playerVars: spielerOptionen.playerVars,
-                events: {
+            spielerOptionen.events = {
                     onReady: function (ereignis) {
                         spielerBereit = true;
                         ereignis.target.setVolume(parseInt(lautstaerke.value, 10));
+                        if (aktuellePlaylistId && ereignis.target.cuePlaylist) {
+                            try {
+                                ereignis.target.cuePlaylist({
+                                    listType: 'playlist', list: aktuellePlaylistId
+                                });
+                            } catch (fehler) {}
+                        }
                         try {
                             var daten = ereignis.target.getVideoData();
                             if (daten && daten.title) { aktuellerMusikTitel = daten.title; }
@@ -1226,8 +1230,8 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
                             'Dieses Video darf leider nicht auf anderen Websites ' +
                             'abgespielt werden. Bitte versuche ein anderes Musikvideo.';
                     }
-                }
-            });
+            };
+            spieler = new YT.Player('spieler', spielerOptionen);
         }
 
         if (window.YT && YT.Player) {
