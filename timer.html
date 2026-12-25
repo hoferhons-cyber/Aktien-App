@@ -1240,7 +1240,32 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
         }
     }
 
+    // Persönlichen Timer-Link mit Titel-Liste erkennen und übernehmen
+    function persoenlichenLinkVerarbeiten(text) {
+        try {
+            var adresse = new URL(String(text).trim());
+            var titel = adresse.searchParams.getAll('titel');
+            var musik = adresse.searchParams.get('musik');
+            if (!titel.length || !musik) { return false; }
+            var playlistId = playlistIdAusLink(musik);
+            if (playlistId) {
+                localStorage.setItem('hansilaris-playlist-titel', JSON.stringify({
+                    playlistId: playlistId, titel: titel
+                }));
+            }
+            musikLink.value = musik;
+            musikAn.checked = true;
+            playlistZeigen(titel, musik);
+            musikHinweis.textContent = 'Deine Playlist mit ' + titel.length +
+                ' Titeln ist jetzt auf diesem Gerät gespeichert.';
+            spielerErstellen(videoIdAusLink(musik), playlistId);
+            return true;
+        } catch (fehler) { return false; }
+    }
+
     function musikUebernehmen() {
+        if (musikLink.value.indexOf('titel=') !== -1 &&
+                persoenlichenLinkVerarbeiten(musikLink.value)) { return; }
         var videoId = videoIdAusLink(musikLink.value);
         var playlistId = playlistIdAusLink(musikLink.value);
         if (!videoId && !playlistId) {
@@ -1267,7 +1292,9 @@ border-radius:999px;width:42px;height:42px;color:var(--muted);cursor:pointer;fon
     document.getElementById('musik-einfuegen').addEventListener('click', function () {
         if (navigator.clipboard && navigator.clipboard.readText) {
             navigator.clipboard.readText().then(function (text) {
-                if (text && (videoIdAusLink(text) || playlistIdAusLink(text))) {
+                if (text && persoenlichenLinkVerarbeiten(text)) {
+                    return;
+                } else if (text && (videoIdAusLink(text) || playlistIdAusLink(text))) {
                     musikLink.value = text.trim();
                     musikAn.checked = true;
                     musikUebernehmen();
